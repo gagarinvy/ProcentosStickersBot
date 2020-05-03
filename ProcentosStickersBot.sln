@@ -1,0 +1,38 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.29926.136
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ProcentosStickersBot", "ProcentosStickersBot\ProcentosStickersBot.csproj", "{1EFBA228-040C-4D76-B6F2-28D76E810C5B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution items", "Solution items", "{F18388DE-EFD8-45D0-9C07-9B85700DDD57}"
+	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
+		.gitignore = .gitignore
+		Dockerfile = Dockerfile
+	EndProjectSection
+EndProject
+Project("{E53339B2-1760-4266-BCC7-CA923CBCF16C}") = "docker-compose", "docker-compose.dcproj", "{5ADC1461-E638-4F49-8A21-AA27A0CE847C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1EFBA228-040C-4D76-B6F2-28D76E810C5B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1EFBA228-040C-4D76-B6F2-28D76E810C5B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1EFBA228-040C-4D76-B6F2-28D76E810C5B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1EFBA228-040C-4D76-B6F2-28D76E810C5B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5ADC1461-E638-4F49-8A21-AA27A0CE847C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5ADC1461-E638-4F49-8A21-AA27A0CE847C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5ADC1461-E638-4F49-8A21-AA27A0CE847C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5ADC1461-E638-4F49-8A21-AA27A0CE847C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {4BCE5AC3-5727-42D4-AF86-9B2B19568063}
+	EndGlobalSection
+EndGlobal

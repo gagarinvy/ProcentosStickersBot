@@ -1,0 +1,10 @@
+version: '3.4'
+
+services:
+  procentosstickerbot:
+    image: procentosstickerbot
+    build:
+      context: ./ProcentosStickersBot
+      dockerfile: Dockerfile
+    volumes:
+      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
