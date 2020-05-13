@@ -39,6 +39,8 @@ COPY ProcentosStickersBot/StickerPack/Fonts/*.ttf /usr/local/share/fonts/
 # Update font cache
 RUN fc-cache -f -v
 
+RUN chmod a+x /app/BrowserDriver/chromedriver
+
 WORKDIR /app
 COPY --from=build-env /app/out .
 EXPOSE 80
