@@ -64,7 +64,7 @@ namespace ProcentosStickersBot
             var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
             var stickerController = _container.Resolve<StickerController>();
 
-            var tickerList = appSettings.CompanyInfoDictionary.Select(s => s.Key);
+            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.StartHourTime,
                 appSettings.ScheduleSettings.StartMinuteTime,
