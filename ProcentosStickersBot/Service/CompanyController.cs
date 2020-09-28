@@ -107,14 +107,15 @@ namespace ProcentosStickersBot.Service
 
                 var data = JObject.Parse(json);
                 var array = (JArray)data["history"]["data"];
-                if (array.Count <= 1)
-                {
-                    break;
-                }
 
                 historyDataSet.AddRange(array
                     .Where(w => w[1].Value<DateTime>() != startDate && w[11].Type != JTokenType.Null)
                     .Select(s => (s[1].Value<DateTime>(), s[11].Value<double>())));
+
+                if (historyDataSet.Last().date == startDate)
+                {
+                    break;
+                }
 
                 startDate = historyDataSet.Last().date;
             }
