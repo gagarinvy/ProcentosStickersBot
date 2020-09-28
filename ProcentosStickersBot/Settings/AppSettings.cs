@@ -29,7 +29,7 @@ namespace ProcentosStickersBot.Settings
 
         public int StopMinuteTime { get; set; }
 
-        public int PeriodTime { get; set; }
+        public int TimePeriod { get; set; }
     }
 
     public class ProxySettings

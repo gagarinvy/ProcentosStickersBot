@@ -2,7 +2,7 @@
 using System.Threading;
 using ProcentosStickersBot.Service.Extensions;
 
-namespace ProcentosStickersBot.Service.Schedulle
+namespace ProcentosStickersBot.Service.Schedule
 {
     public static class SchedulerService
     {
@@ -10,7 +10,7 @@ namespace ProcentosStickersBot.Service.Schedulle
 
         public static void ScheduleTask(int hour, int min, double intervalInMinutes, Action task)
         {
-            var now = DateTimeExtensions.CurrentTimeZoneNow();
+            var now = DateTimeExtensions.Now();
             var firstRun = new DateTime(now.Year, now.Month, now.Day, hour, min, 0, 0);
             if (now > firstRun)
             {

@@ -6,7 +6,7 @@ namespace ProcentosStickersBot.Service.Extensions
     {
         public static string CurrentTimeZone { get; set; }
 
-        public static DateTime CurrentTimeZoneNow()
+        public static DateTime Now()
         {
             return string.IsNullOrEmpty(CurrentTimeZone) 
                 ? DateTime.UtcNow 

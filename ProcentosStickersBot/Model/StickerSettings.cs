@@ -6,8 +6,8 @@
 
         public string ChartTranslateByX { get; set; }
 
-        public string DateLabel1 { get; set; }
+        public string MiddleDateLabel { get; set; }
 
-        public string DateLabel2 { get; set; }
+        public string EndDateLabel { get; set; }
     }
 }

@@ -17,15 +17,15 @@ namespace ProcentosStickersBot.Service
         private readonly WebClient _wb;
         private readonly CultureInfo _cultureInfo;
 
-        private readonly Dictionary<int, (string width, string translateByX)> _chartSettingsDictionary =
-            new Dictionary<int, (string width, string translateByX)>
-            {
-                { 4, ("420", "1209")},
-                { 5, ("410", "1219")},
-                { 6, ("400", "1229")},
-                { 7, ("390", "1239")},
-                { 8, ("380", "1249")}
-            };
+        // This dictionary is used for correct chart building. DO NOT EDIT!!!
+        private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettingsDictionary = new Dictionary<int, (string width, string translateByX)>
+        {
+            { 4, ("420", "1209")},
+            { 5, ("410", "1219")},
+            { 6, ("400", "1229")},
+            { 7, ("390", "1239")},
+            { 8, ("380", "1249")}
+        };
 
         public CompanyController(string historyDataLink, string onlineDataLink, string cultureInfo)
         {
@@ -42,29 +42,29 @@ namespace ProcentosStickersBot.Service
 
         public async Task<Company> FillCompanyAsync(string ticker)
         {
-            var (historyPrice, historyDate) = await GetPriceAndDateAsync(-1, ticker, true);
-            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(0, ticker);
-            var changePercentForYear = (onlinePrice - historyPrice) / historyPrice * 100.0;
+            var (historyPrice, historyDate) = await GetPriceAndDateAsync(ticker, -1, true);
+            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, 0);
+            var percentChangeForYear = (onlinePrice - historyPrice) / historyPrice * 100.0;
             var historyDataSet = await GetHistoryDataSetAsync(ticker);
 
             var company =  new Company
             {
                 CurrentPrice = DeleteZero(onlinePrice.ToString("F3")),
-                ChangePercentForYear = changePercentForYear > 0
-                    ? DeleteZero($"+ {changePercentForYear:F}")
-                    : DeleteZero(changePercentForYear.ToString("F")),
+                PercentChangeForYear = percentChangeForYear > 0
+                    ? DeleteZero($"+ {percentChangeForYear:F}")
+                    : DeleteZero(percentChangeForYear.ToString("F")),
                 HistoryDataSet = historyDataSet,
                 StickerSettings = new StickerSettings()
             };
 
-            var sortedHistoryData = historyDataSet.Select(s => s.price).ToList();
+            var sortedHistoryData = historyDataSet.Select(s => s.Price).ToList();
             sortedHistoryData.Sort();
             company.MinPriceForYear = DeleteZero(sortedHistoryData.First().ToString("F"));
             company.MaxPriceForYear = DeleteZero(sortedHistoryData.Last().ToString("F"));
             company.MiddlePriceForYear = DeleteZero(((sortedHistoryData.First() + sortedHistoryData.Last()) / 2.0).ToString("F"));
 
-            company.StickerSettings.DateLabel1 = historyDataSet[historyDataSet.Count / 2].date.ToString("dd MMM", _cultureInfo);
-            company.StickerSettings.DateLabel2 = historyDataSet.Last().date.ToString("dd MMM", _cultureInfo);
+            company.StickerSettings.MiddleDateLabel = historyDataSet[historyDataSet.Count / 2].Date.ToString("dd MMM", _cultureInfo);
+            company.StickerSettings.EndDateLabel = historyDataSet.Last().Date.ToString("dd MMM", _cultureInfo);
 
             var maxLength = GetMaxStringLength(new List<string>
             {
@@ -73,24 +73,24 @@ namespace ProcentosStickersBot.Service
                 company.MaxPriceForYear
             });
 
-            company.StickerSettings.ChartWidth = _chartSettingsDictionary[maxLength].width;
-            company.StickerSettings.ChartTranslateByX = _chartSettingsDictionary[maxLength].translateByX;
+            company.StickerSettings.ChartWidth = _chartSettingsDictionary[maxLength].Width;
+            company.StickerSettings.ChartTranslateByX = _chartSettingsDictionary[maxLength].TranslateByX;
 
             return company;
         }
 
-        private async Task<List<(DateTime date, double price)>> GetHistoryDataSetAsync(string ticker)
+        private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string ticker)
         {
             var historyDataSet = new List<(DateTime date, double price)>();
 
-            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(0, ticker);
+            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, 0);
             var stopDate = onlineDate.AddDays(-1);
             while (stopDate.DayOfWeek == DayOfWeek.Saturday || stopDate.DayOfWeek == DayOfWeek.Sunday)
             {
                 stopDate = stopDate.AddDays(-1);
             }
 
-            var startDate = DateTimeExtensions.CurrentTimeZoneNow().AddYears(-1);
+            var startDate = DateTimeExtensions.Now().AddYears(-1);
             while (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday)
             {
                 startDate = startDate.AddDays(1);
@@ -111,9 +111,11 @@ namespace ProcentosStickersBot.Service
                 {
                     break;
                 }
+
                 historyDataSet.AddRange(array
-                    .Where(w => Convert.ToDateTime(w[1]) != startDate)
-                    .Select(s => (Convert.ToDateTime(s[1]), Convert.ToDouble(s[11]))));
+                    .Where(w => w[1].Value<DateTime>() != startDate && w[11].Type != JTokenType.Null)
+                    .Select(s => (s[1].Value<DateTime>(), s[11].Value<double>())));
+
                 startDate = historyDataSet.Last().date;
             }
 
@@ -122,11 +124,11 @@ namespace ProcentosStickersBot.Service
             return historyDataSet;
         }
 
-        private async Task<(double price, DateTime date)> GetPriceAndDateAsync(int addYears, string ticker, bool isHistory = false)
+        private async Task<(double price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears, bool isHistory = false)
         {
             var loop = true;
             var value = string.Empty;
-            var date = DateTimeExtensions.CurrentTimeZoneNow().AddYears(addYears);
+            var date = DateTimeExtensions.Now().AddYears(addYears);
 
             while (loop)
             {
@@ -183,11 +185,11 @@ namespace ProcentosStickersBot.Service
         // 2,300 -> 2,3 && 2,000 -> 2,0
         private static string DeleteZero(string value)
         {
-            var i = value.Length - 1;
-            while (value[i] == '0' && value[i - 1] != ',' && value[i - 1] != '.')
+            var lastCharacterIndex = value.Length - 1;
+            while (value[lastCharacterIndex] == '0' && value[lastCharacterIndex - 1] != ',' && value[lastCharacterIndex - 1] != '.')
             {
-                value = value.Remove(i, 1);
-                --i;
+                value = value.Remove(lastCharacterIndex, 1);
+                --lastCharacterIndex;
             }
 
             return value.Replace(".", ",").Replace("-", "- ");

@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace ProcentosStickersBot.Service.Schedulle
+namespace ProcentosStickersBot.Service.Schedule
 {
     public static class ProcentosScheduler
     {

@@ -169,7 +169,7 @@
     <text id="MinPrice" class="cls-14" transform="translate(31 393)"><tspan x="0" y="0">[MinPrice]</tspan></text>
 	<line id="DateLine1" class="cls-19" y2="8" transform="translate(458.3 394)"/>
     <line id="DateLine2" class="cls-19" y2="8" transform="translate(278.281 394)"/>
-	<text id="DateLabel1" class="cls-18" transform="translate(257 416.5)"><tspan x="0" y="0">[DateLabel1]</tspan></text>
-    <text id="DateLabel2" class="cls-18" transform="translate(436 416.5)"><tspan x="0" y="0">[DateLabel2]</tspan></text>
+	<text id="DateLabel1" class="cls-18" transform="translate(257 416.5)"><tspan x="0" y="0">[MiddelDateLabel]</tspan></text>
+    <text id="DateLabel2" class="cls-18" transform="translate(436 416.5)"><tspan x="0" y="0">[EndDateLabel]</tspan></text>
   </g>
 </svg>

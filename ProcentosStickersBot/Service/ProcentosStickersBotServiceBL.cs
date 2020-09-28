@@ -47,17 +47,17 @@ namespace ProcentosStickersBot.Service
                     _stickerPackSettings.MainStickerSettings.FileId,
                     _stickerPackSettings.MainStickerSettings.Emojis);
 
-                _logger.Information("Sticker set created successfully");
+                _logger.Information("Sticker set has created successfully...");
             }
             catch (StickerSetNameExistsException ex)
             {
-                _logger.Error(ex, "Sticker set name already exist");
+                _logger.Error(ex, "Sticker set name already exist...");
             }
         }
 
         public async Task DeleteStickerPackAsync()
         {
-            _logger.Information("Start delete sticker pack");
+            _logger.Information("Start sticker pack deleting...");
 
             var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings.Name)).Stickers;
 
@@ -72,15 +72,15 @@ namespace ProcentosStickersBot.Service
                 }
 
                 await _stickerController.DeleteStickerFromSetSetAsync(sticker.FileId);
-                _logger.Information($"Sticker {sticker.FileId} deleted");
+                _logger.Information($"Sticker {sticker.FileId} has deleted...");
             }
 
-            _logger.Information("Stop delete sticker pack");
+            _logger.Information("Stop sticker pack deleting...");
         }
 
         public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(IEnumerable<string> tickerList)
         {
-            _logger.Information("Start update sticker pack");
+            _logger.Information("Start sticker pack updating...");
 
             var companyDictionary = new Dictionary<string, Company>();
             foreach (var ticker in tickerList)
@@ -88,21 +88,21 @@ namespace ProcentosStickersBot.Service
                 var company = await _companyController.FillCompanyAsync(ticker);
                 companyDictionary.Add(ticker, company);
 
-                _logger.Information($"Sticker {ticker} updated");
+                _logger.Information($"Sticker {ticker} has updated...");
             }
 
-            _logger.Information("Stop update sticker pack");
+            _logger.Information("Stop sticker pack updating...");
 
             return companyDictionary;
         }
 
         public async Task UploadStickerPackAsync(Dictionary<string, Company> companyDictionary, string dateString, string timeString)
         {
-            _logger.Information("Start upload sticker pack");
+            _logger.Information("Start sticker pack uploading...");
 
             foreach (var (ticker, company) in companyDictionary)
             {
-                var isNegativePercent = company.ChangePercentForYear.Contains("-");
+                var isNegativePercent = company.PercentChangeForYear.Contains("-");
 
                 //Create and save chart by history data set
                 _drawController.CreateChartAndSave(company.HistoryDataSet, isNegativePercent ? ChartColor.Red : ChartColor.Green);
@@ -112,7 +112,7 @@ namespace ProcentosStickersBot.Service
                     (await File.ReadAllTextAsync(_stickerPackSettings.TemplateStickerSettings.TemplateSvgPath))
                     .Replace("[Date]", dateString)
                     .Replace("[Time]", timeString)
-                    .Replace("[Percent]", company.ChangePercentForYear)
+                    .Replace("[Percent]", company.PercentChangeForYear)
                     .Replace("[PercentColor]", isNegativePercent ? _redPercentColor : _greenPercentColor)
                     .Replace("[CurrentPrice]", company.CurrentPrice)
                     .Replace("[Ticker]", ticker)
@@ -120,8 +120,8 @@ namespace ProcentosStickersBot.Service
                     .Replace("[MaxPrice]", company.MaxPriceForYear)
                     .Replace("[MiddlePrice]", company.MiddlePriceForYear)
                     .Replace("[MinPrice]", company.MinPriceForYear)
-                    .Replace("[DateLabel1]", company.StickerSettings.DateLabel1)
-                    .Replace("[DateLabel2]", company.StickerSettings.DateLabel2)
+                    .Replace("[MiddleDateLabel]", company.StickerSettings.MiddleDateLabel)
+                    .Replace("[EndDateLabel]", company.StickerSettings.EndDateLabel)
                     .Replace("[Width]", company.StickerSettings.ChartWidth)
                     .Replace("[TranslateByX]", company.StickerSettings.ChartTranslateByX);
                 await File.WriteAllTextAsync(_stickerPackSettings.TemplateStickerSettings.ReadySvgPath, template);
@@ -141,10 +141,12 @@ namespace ProcentosStickersBot.Service
                 var fileId = await _stickerController.GetStickerFileIdForImageAsync(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath);
                 await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings.Name, fileId, company.Emojis);
 
-                _logger.Information($"Sticker {ticker} uploaded");
+                _logger.Information($"Sticker {ticker} has uploaded...");
+
+                await Task.Delay(1000);
             }
 
-            _logger.Information("Stop upload sticker pack");
+            _logger.Information("Stop sticker pack uploading...");
         }
     }
 }

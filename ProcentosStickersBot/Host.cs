@@ -6,7 +6,7 @@ using Autofac;
 using Newtonsoft.Json;
 using ProcentosStickersBot.Service;
 using ProcentosStickersBot.Service.Extensions;
-using ProcentosStickersBot.Service.Schedulle;
+using ProcentosStickersBot.Service.Schedule;
 using ProcentosStickersBot.Settings;
 using Serilog;
 using IContainer = Autofac.IContainer;
@@ -61,26 +61,23 @@ namespace ProcentosStickersBot
             _logger.Information("Host is initialized");
 
             var appSettings = _container.Resolve<AppSettings>();
-            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
             var stickerController = _container.Resolve<StickerController>();
-
-            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.StartHourTime,
                 appSettings.ScheduleSettings.StartMinuteTime,
-                appSettings.ScheduleSettings.PeriodTime,
+                appSettings.ScheduleSettings.TimePeriod,
                 async () =>
                 {
                     try
                     {
-                        await RunStickerPackAsync(businessLogic, appSettings, tickerList);
+                        await RunStickerPackAsync(appSettings);
                     }
                     catch (Exception ex)
                     {
                         foreach (var chatId in appSettings.TelegramBotSettings.ChatIdList)
                         {
                             await stickerController.BotClient
-                                .SendTextMessageAsync(chatId, $"Что-то пошло не так :( отключаюсь... Текст ошибки: {ex}")
+                                .SendTextMessageAsync(chatId, $"Что-то пошло не так :( Текст ошибки: {ex}")
                                 .ConfigureAwait(false);
                         }
 
@@ -90,16 +87,17 @@ namespace ProcentosStickersBot
                 });
         }
 
-        private async Task RunStickerPackAsync(ProcentosStickersBotServiceBL businessLogic,
-            AppSettings appSettings,
-            IEnumerable<string> tickerList)
+        private async Task RunStickerPackAsync(AppSettings appSettings)
         {
-            var now = DateTimeExtensions.CurrentTimeZoneNow();
+            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
+            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
+
+            var now = DateTimeExtensions.Now();
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.StopHourTime, appSettings.ScheduleSettings.StopMinuteTime, 0, 0);
             if (now > stopTime || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
             {
                 var newStartTime = new DateTime(now.Year, now.Month, now.DayOfWeek == DayOfWeek.Saturday ? now.Day + 2 : now.Day + 1, appSettings.ScheduleSettings.StartHourTime, appSettings.ScheduleSettings.StartMinuteTime, 0, 0);
-                SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.PeriodTime));
+                SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
             }
 

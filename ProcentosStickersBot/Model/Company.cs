@@ -9,7 +9,7 @@ namespace ProcentosStickersBot.Model
 
         public string CurrentPrice { get; set; }
 
-        public string ChangePercentForYear { get; set; }
+        public string PercentChangeForYear { get; set; }
 
         public string MinPriceForYear { get; set; }
 
@@ -17,7 +17,7 @@ namespace ProcentosStickersBot.Model
 
         public string MaxPriceForYear { get; set; }
 
-        public List<(DateTime date, double price)> HistoryDataSet { get; set; }
+        public List<(DateTime Date, double Price)> HistoryDataSet { get; set; }
 
         public string Emojis { get; set; }
 
