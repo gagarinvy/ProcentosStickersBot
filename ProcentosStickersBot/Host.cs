@@ -63,8 +63,8 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.StartHourTime,
-                appSettings.ScheduleSettings.StartMinuteTime,
+            ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.StartProgramHourTime,
+                appSettings.ScheduleSettings.StartProgramMinuteTime,
                 appSettings.ScheduleSettings.TimePeriod,
                 async () =>
                 {
@@ -93,10 +93,10 @@ namespace ProcentosStickersBot
             var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             var now = DateTimeExtensions.Now();
-            var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.StopHourTime, appSettings.ScheduleSettings.StopMinuteTime, 0, 0);
+            var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
             if (now > stopTime || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
             {
-                var newStartTime = new DateTime(now.Year, now.Month, now.DayOfWeek == DayOfWeek.Saturday ? now.Day + 2 : now.Day + 1, appSettings.ScheduleSettings.StartHourTime, appSettings.ScheduleSettings.StartMinuteTime, 0, 0);
+                var newStartTime = new DateTime(now.Year, now.Month, now.DayOfWeek == DayOfWeek.Saturday ? now.Day + 2 : now.Day + 1, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
             }

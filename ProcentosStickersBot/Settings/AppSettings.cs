@@ -21,13 +21,17 @@ namespace ProcentosStickersBot.Settings
 
     public class ScheduleSettings
     {
-        public int StartHourTime { get; set; }
+        public int StartProgramHourTime { get; set; }
 
-        public int StartMinuteTime { get; set; }
+        public int StartProgramMinuteTime { get; set; }
 
-        public int StopHourTime { get; set; }
+        public int MarketOpenHourTime { get; set; }
 
-        public int StopMinuteTime { get; set; }
+        public int MarketOpenMinuteTime { get; set; }
+
+        public int MarketCloseHourTime { get; set; }
+
+        public int MarketCloseMinuteTime { get; set; }
 
         public int TimePeriod { get; set; }
     }
