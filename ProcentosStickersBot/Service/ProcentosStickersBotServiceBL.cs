@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
@@ -137,13 +138,27 @@ namespace ProcentosStickersBot.Service
                 _drawController
                     .CropImageAndSave(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath, ImageFormat.Png, SmoothingMode.HighQuality);
 
-                // Upload sticker to telegram server and add to sticker set
-                var fileId = await _stickerController.GetStickerFileIdForImageAsync(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath);
-                await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings.Name, fileId, company.Emojis);
+                var timeout = 10;
+                var check = true;
+                while (check)
+                {
+                    try
+                    {
+                        // Upload sticker to telegram server and add to sticker set
+                        var fileId = await _stickerController.GetStickerFileIdForImageAsync(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath);
+                        await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings.Name, fileId, company.Emojis);
+                        check = false;
+                    }
+                    catch (Exception)
+                    {
+                        if (timeout-- == 0)
+                        {
+                            throw;
+                        }
+                    }
+                }
 
                 _logger.Information($"Sticker {ticker} has uploaded...");
-
-                await Task.Delay(1000);
             }
 
             _logger.Information("Stop sticker pack uploading...");

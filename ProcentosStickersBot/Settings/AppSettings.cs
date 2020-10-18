@@ -21,10 +21,6 @@ namespace ProcentosStickersBot.Settings
 
     public class ScheduleSettings
     {
-        public int StartProgramHourTime { get; set; }
-
-        public int StartProgramMinuteTime { get; set; }
-
         public int MarketOpenHourTime { get; set; }
 
         public int MarketOpenMinuteTime { get; set; }
@@ -67,13 +63,17 @@ namespace ProcentosStickersBot.Settings
 
     public class MoexApiSettings
     {
-        public string HistoryDataLink { get; set; }
+        public string HistoryDataUri { get; set; }
 
-        public string OnlineDataLink { get; set; }
+        public string OnlineDataUri { get; set; }
 
         public string LinuxTimeZone { get; set; }
 
         public string WindowsTimeZone { get; set; }
+
+        public string Username { get; set; }
+
+        public string Password { get; set; }
     }
 
     public class StickerPackSettings
@@ -82,7 +82,7 @@ namespace ProcentosStickersBot.Settings
 
         public string Title { get; set; }
 
-        public string AccessLink { get; set; }
+        public string AccessUri { get; set; }
 
         public string CultureInfo { get; set; }
 

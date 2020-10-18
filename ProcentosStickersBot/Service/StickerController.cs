@@ -14,16 +14,16 @@ namespace ProcentosStickersBot.Service
     {
         private readonly int _userId;
         private readonly User _botUser;
-        private readonly string _accessLink;
+        private readonly string _accessUri;
         private readonly string _mainStickerId;
 
-        public StickerController(TelegramBotClient botClient, User botUser, string mainStickerId, int userId, string accessLink)
+        public StickerController(TelegramBotClient botClient, User botUser, string mainStickerId, int userId, string accessUri)
         {
             BotClient = botClient;
             _mainStickerId = mainStickerId;
             _userId = userId;
             _botUser = botUser;
-            _accessLink = accessLink;
+            _accessUri = accessUri;
 
             BotClient.OnMessage += Bot_OnMessage;
             BotClient.StartReceiving();
@@ -107,7 +107,7 @@ namespace ProcentosStickersBot.Service
                 if (e.Message.Text == "Да" || e.Message.Text == "да")
                 {
                     BotClient.SendTextMessageAsync(e.Message.Chat.Id,
-                            $"<a href=\"{_accessLink} \">Тогда тапни по этому сообщению ❤️</a>",
+                            $"<a href=\"{_accessUri} \">Тогда тапни по этому сообщению ❤️</a>",
                             ParseMode.Html)
                         .ConfigureAwait(false);
                 }

@@ -63,8 +63,10 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.StartProgramHourTime,
-                appSettings.ScheduleSettings.StartProgramMinuteTime,
+            await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
+
+            ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.MarketOpenHourTime,
+                appSettings.ScheduleSettings.MarketOpenMinuteTime,
                 appSettings.ScheduleSettings.TimePeriod,
                 async () =>
                 {
@@ -89,17 +91,22 @@ namespace ProcentosStickersBot
 
         private async Task RunStickerPackAsync(AppSettings appSettings)
         {
-            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
-            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
-
             var now = DateTimeExtensions.Now();
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
-            if (now > stopTime || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
+            if (now > stopTime.AddMinutes(2) || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
             {
                 var newStartTime = new DateTime(now.Year, now.Month, now.DayOfWeek == DayOfWeek.Saturday ? now.Day + 2 : now.Day + 1, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
             }
+
+            await UpdateStickerPackAsync(appSettings, now);
+        }
+
+        private async Task UpdateStickerPackAsync(AppSettings appSettings, DateTime now)
+        {
+            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
+            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             _logger.Information("-----------------------------------------------------");
             _logger.Information("-----------------------------------------------------");

@@ -39,7 +39,7 @@ namespace ProcentosStickersBot
             var (botClient, botUser) = await AddTelegramBotClientAsync();
 
             containerBuilder
-                .Register(provider => new StickerController(botClient, botUser, AppSettings.StickerPackSettings.MainStickerSettings.StickerId, AppSettings.TelegramBotSettings.UserId, AppSettings.StickerPackSettings.AccessLink))
+                .Register(provider => new StickerController(botClient, botUser, AppSettings.StickerPackSettings.MainStickerSettings.StickerId, AppSettings.TelegramBotSettings.UserId, AppSettings.StickerPackSettings.AccessUri))
                 .SingleInstance();
 
             containerBuilder
@@ -58,9 +58,11 @@ namespace ProcentosStickersBot
             DateTimeExtensions.CurrentTimeZone = currentTimeZone;
 
             containerBuilder
-                .Register(provider => new CompanyController(AppSettings.MoexApiSettings.HistoryDataLink,
-                    AppSettings.MoexApiSettings.OnlineDataLink,
-                    AppSettings.StickerPackSettings.CultureInfo))
+                .Register(provider => new CompanyController(AppSettings.MoexApiSettings.HistoryDataUri,
+                    AppSettings.MoexApiSettings.OnlineDataUri,
+                    AppSettings.StickerPackSettings.CultureInfo,
+                    AppSettings.MoexApiSettings.Username,
+                    AppSettings.MoexApiSettings.Password))
                 .SingleInstance();
 
             containerBuilder

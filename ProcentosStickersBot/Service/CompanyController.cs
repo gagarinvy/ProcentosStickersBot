@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using ProcentosStickersBot.Model;
@@ -12,9 +14,9 @@ namespace ProcentosStickersBot.Service
 {
     public class CompanyController : IDisposable
     {
-        private readonly string _historyDataLink;
-        private readonly string _onlineDataLink;
-        private readonly WebClient _wb;
+        private readonly string _historyDataUri;
+        private readonly string _onlineDataUri;
+        private readonly HttpClient _httpClient;
         private readonly CultureInfo _cultureInfo;
 
         // This dictionary is used for correct chart building. DO NOT EDIT!!!
@@ -27,17 +29,19 @@ namespace ProcentosStickersBot.Service
             { 8, ("380", "1249")}
         };
 
-        public CompanyController(string historyDataLink, string onlineDataLink, string cultureInfo)
+        public CompanyController(string historyDataUri, string onlineDataUri, string cultureInfo, string username, string password)
         {
-            _wb = new WebClient();
-            _historyDataLink = historyDataLink;
-            _onlineDataLink = onlineDataLink;
+            _httpClient = new HttpClient();
+            _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}")));
+            
+            _historyDataUri = historyDataUri;
+            _onlineDataUri = onlineDataUri;
             _cultureInfo = CultureInfo.GetCultureInfo(cultureInfo);
         }
 
         public void Dispose()
         {
-            _wb.Dispose();
+            _httpClient.Dispose();
         }
 
         public async Task<Company> FillCompanyAsync(string ticker)
@@ -98,12 +102,12 @@ namespace ProcentosStickersBot.Service
 
             while (startDate.Date < stopDate.Date)
             {
-                var link = _historyDataLink
+                var uri = _historyDataUri
                     .Replace("[name]", ticker)
                     .Replace("[from]", startDate.ToString("yy-MM-dd"))
                     .Replace("[till]", stopDate.ToString("yy-MM-dd"));
 
-                var json = await DownloadStringAsync(link);
+                var json = await DownloadDataAsync(uri);
 
                 var data = JObject.Parse(json);
                 var array = (JArray)data["history"]["data"];
@@ -138,12 +142,12 @@ namespace ProcentosStickersBot.Service
                     date = isHistory ? date.AddDays(1) : date.AddDays(-1);
                 }
 
-                var link = (isHistory ? _historyDataLink : _onlineDataLink)
+                var uri = (isHistory ? _historyDataUri : _onlineDataUri)
                     .Replace("[name]", ticker)
                     .Replace("[from]", date.ToString("yy-MM-dd"))
                     .Replace("[till]", date.ToString("yy-MM-dd"));
 
-                var json = await DownloadStringAsync(link);
+                var json = await DownloadDataAsync(uri);
 
                 var data = JObject.Parse(json);
 
@@ -164,23 +168,45 @@ namespace ProcentosStickersBot.Service
             return (Convert.ToDouble(value), date);
         }
 
-        private async Task<string> DownloadStringAsync(string link)
+        private async Task<string> DownloadDataAsync(string uri)
         {
-            while (true)
+            var timeout = 10;
+            var (httpStatusCode, data) = await GetDataAsync(uri);
+
+            while (httpStatusCode != HttpStatusCode.OK)
             {
-                try
+                (httpStatusCode, data) = await GetDataAsync(uri);
+                if (timeout-- == 0)
                 {
-                    var json = await _wb.DownloadStringTaskAsync(link);
-                    if (!string.IsNullOrEmpty(json))
-                    {
-                        return json;
-                    }
-                }
-                catch
-                {
-                    // ignored
+                    throw new Exception("Moex stock market have not responded after 10 times...");
                 }
             }
+
+            return data;
+        }
+
+        private async Task<(HttpStatusCode Code, string response)> GetDataAsync(string uri)
+        {
+            var data = string.Empty;
+            var response = new HttpResponseMessage
+            {
+                StatusCode = HttpStatusCode.BadGateway
+            };
+            try
+            {
+                response = await _httpClient.GetAsync(uri);
+            }
+            catch
+            {
+                // Ignored.
+            }
+
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                data = await response.Content.ReadAsStringAsync();
+            }
+
+            return (response.StatusCode, data);
         }
 
         // 2,300 -> 2,3 && 2,000 -> 2,0
