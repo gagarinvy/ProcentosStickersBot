@@ -95,7 +95,9 @@ namespace ProcentosStickersBot
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
             if (now > stopTime || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
             {
-                var newStartTime = new DateTime(now.Year, now.Month, now.DayOfWeek == DayOfWeek.Saturday ? now.Day + 2 : now.Day + 1, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
+                var newStartTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
+                newStartTime = now.DayOfWeek == DayOfWeek.Saturday ? newStartTime.AddDays(2) : newStartTime.AddDays(1);
+
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
             }
