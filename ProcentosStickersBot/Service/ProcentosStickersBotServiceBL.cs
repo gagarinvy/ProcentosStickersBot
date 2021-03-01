@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using OpenQA.Selenium;
 using ProcentosStickersBot.Model;
+using ProcentosStickersBot.Service.Extensions;
 using ProcentosStickersBot.Settings;
 using Serilog;
 using Telegram.Bot.Exceptions;
@@ -162,6 +163,11 @@ namespace ProcentosStickersBot.Service
             }
 
             _logger.Information("Stop sticker pack uploading...");
+        }
+
+        public async Task<bool> CheckTradingDayAsync(string ticker)
+        {
+           return await _companyController.CheckTradingDayAsync(ticker);
         }
     }
 }

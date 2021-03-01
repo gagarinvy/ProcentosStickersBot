@@ -46,14 +46,14 @@ namespace ProcentosStickersBot.Service
 
         public async Task<Company> FillCompanyAsync(string ticker)
         {
-            var (historyPrice, historyDate) = await GetPriceAndDateAsync(ticker, -1, true);
-            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, 0);
-            var percentChangeForYear = (onlinePrice - historyPrice) / historyPrice * 100.0;
+            var (historyPrice, _) = await GetPriceAndDateAsync(ticker, -1, true);
+            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, 0);
+            var percentChangeForYear = (onlinePrice.Value - historyPrice.Value) / historyPrice.Value * 100.0;
             var historyDataSet = await GetHistoryDataSetAsync(ticker);
 
             var company =  new Company
             {
-                CurrentPrice = DeleteZero(onlinePrice.ToString("F3")),
+                CurrentPrice = DeleteZero(onlinePrice.Value.ToString("F3")),
                 PercentChangeForYear = percentChangeForYear > 0
                     ? DeleteZero($"+ {percentChangeForYear:F}")
                     : DeleteZero(percentChangeForYear.ToString("F")),
@@ -83,22 +83,20 @@ namespace ProcentosStickersBot.Service
             return company;
         }
 
+        public async Task<bool> CheckTradingDayAsync(string ticker)
+        {
+            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, 0, returnIfNotTradingDay:true);
+
+            return onlinePrice.HasValue;
+        }
+
         private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string ticker)
         {
             var historyDataSet = new List<(DateTime date, double price)>();
 
             var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, 0);
             var stopDate = onlineDate.AddDays(-1);
-            while (stopDate.DayOfWeek == DayOfWeek.Saturday || stopDate.DayOfWeek == DayOfWeek.Sunday)
-            {
-                stopDate = stopDate.AddDays(-1);
-            }
-
             var startDate = DateTimeExtensions.Now().AddYears(-1);
-            while (startDate.DayOfWeek == DayOfWeek.Saturday || startDate.DayOfWeek == DayOfWeek.Sunday)
-            {
-                startDate = startDate.AddDays(1);
-            }
 
             while (startDate.Date < stopDate.Date)
             {
@@ -124,12 +122,12 @@ namespace ProcentosStickersBot.Service
                 startDate = historyDataSet.Last().date;
             }
 
-            historyDataSet.Add((onlineDate, onlinePrice));
+            historyDataSet.Add((onlineDate, onlinePrice.Value));
 
             return historyDataSet;
         }
 
-        private async Task<(double price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears, bool isHistory = false)
+        private async Task<(double? price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears, bool isHistory = false, bool returnIfNotTradingDay = false)
         {
             var loop = true;
             var value = string.Empty;
@@ -137,11 +135,6 @@ namespace ProcentosStickersBot.Service
 
             while (loop)
             {
-                while (date.DayOfWeek == DayOfWeek.Saturday || date.DayOfWeek == DayOfWeek.Sunday)
-                {
-                    date = isHistory ? date.AddDays(1) : date.AddDays(-1);
-                }
-
                 var uri = (isHistory ? _historyDataUri : _onlineDataUri)
                     .Replace("[name]", ticker)
                     .Replace("[from]", date.ToString("yy-MM-dd"))
@@ -156,6 +149,11 @@ namespace ProcentosStickersBot.Service
                     (data.ContainsKey("candles") && !data["candles"]["data"].HasValues))
                 {
                     date = isHistory ? date.AddDays(1) : date.AddDays(-1);
+
+                    if (returnIfNotTradingDay)
+                    {
+                        return (null, date);
+                    }
                     continue;
                 }
 
