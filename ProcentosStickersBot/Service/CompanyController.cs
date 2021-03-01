@@ -44,12 +44,12 @@ namespace ProcentosStickersBot.Service
             _httpClient.Dispose();
         }
 
-        public async Task<Company> FillCompanyAsync(string ticker)
+        public async Task<Company> FillCompanyAsync(string ticker, DateTime? now = null)
         {
-            var (historyPrice, _) = await GetPriceAndDateAsync(ticker, -1, true);
-            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, 0);
+            var (historyPrice, _) = await GetPriceAndDateAsync(ticker, -1, now,true);
+            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, now:now);
             var percentChangeForYear = (onlinePrice.Value - historyPrice.Value) / historyPrice.Value * 100.0;
-            var historyDataSet = await GetHistoryDataSetAsync(ticker);
+            var historyDataSet = await GetHistoryDataSetAsync(ticker, now);
 
             var company =  new Company
             {
@@ -83,18 +83,18 @@ namespace ProcentosStickersBot.Service
             return company;
         }
 
-        public async Task<bool> CheckTradingDayAsync(string ticker)
+        public async Task<bool> CheckTradingDayAsync(string ticker, DateTime? now = null)
         {
-            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, 0, returnIfNotTradingDay:true);
+            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, now:now, returnIfNotTradingDay:true);
 
             return onlinePrice.HasValue;
         }
 
-        private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string ticker)
+        private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string ticker, DateTime? now = null)
         {
             var historyDataSet = new List<(DateTime date, double price)>();
 
-            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, 0);
+            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, now:now);
             var stopDate = onlineDate.AddDays(-1);
             var startDate = DateTimeExtensions.Now().AddYears(-1);
 
@@ -127,11 +127,12 @@ namespace ProcentosStickersBot.Service
             return historyDataSet;
         }
 
-        private async Task<(double? price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears, bool isHistory = false, bool returnIfNotTradingDay = false)
+        private async Task<(double? price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears = 0, DateTime? now = null, bool isHistory = false, bool returnIfNotTradingDay = false)
         {
             var loop = true;
             var value = string.Empty;
-            var date = DateTimeExtensions.Now().AddYears(addYears);
+            var date = now ?? DateTimeExtensions.Now();
+            date = date.AddYears(addYears);
 
             while (loop)
             {

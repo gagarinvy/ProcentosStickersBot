@@ -20,6 +20,7 @@ namespace ProcentosStickersBot
         private bool _isDisposed;
         private bool _isInitialized;
         private IContainer _container;
+        private bool _firstCheck = true;
 
         public Host(Startup startup)
         {
@@ -63,10 +64,26 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
+            var now = DateTimeExtensions.Now();
+            if (now.Hour < appSettings.ScheduleSettings.MarketOpenHourTime)
+            {
+                await UpdateStickerPackAsync(appSettings, now);
+            }
 
-            ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.MarketOpenHourTime,
-                appSettings.ScheduleSettings.MarketOpenMinuteTime,
+            now = DateTimeExtensions.Now();
+            var startHourTime = appSettings.ScheduleSettings.MarketOpenHourTime;
+            var startMinuteTime = appSettings.ScheduleSettings.MarketOpenMinuteTime;
+            if ((now.Hour > appSettings.ScheduleSettings.MarketOpenHourTime ||
+                (now.Hour == appSettings.ScheduleSettings.MarketOpenHourTime && now.Minute > appSettings.ScheduleSettings.MarketOpenMinuteTime)) &&
+                (now.Hour < appSettings.ScheduleSettings.MarketCloseHourTime ||
+                (now.Minute == appSettings.ScheduleSettings.MarketCloseMinuteTime && now.Minute < appSettings.ScheduleSettings.MarketCloseMinuteTime)))
+            {
+                startHourTime = now.Hour;
+                startMinuteTime = now.Minute + 1;
+            }
+
+            ProcentosScheduler.IntervalInMinutes(startHourTime,
+                startMinuteTime,
                 appSettings.ScheduleSettings.TimePeriod,
                 async () =>
                 {
@@ -95,27 +112,35 @@ namespace ProcentosStickersBot
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
             var isNeedReset = now > stopTime;
 
-            if (!isNeedReset)
+            if (!isNeedReset && _firstCheck)
             {
                 var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
-                var isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX");
-
+                var isTradingDay = false;
                 var timeout = 10;
-                while (!isTradingDay && timeout > 0)
+                while (timeout > 0)
                 {
-                    await Task.Delay(60000);
+                    isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX", now);
 
-                    isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX");
+                    if (isTradingDay)
+                    {
+                        break;
+                    }
+
+                    await Task.Delay(30000);
                     --timeout;
                 }
 
-                isNeedReset = isTradingDay;
+                isNeedReset = !isTradingDay;
+                _firstCheck = false;
             }
             
             if (isNeedReset)
             {
                 var newStartTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
-                newStartTime = newStartTime.AddDays(1);
+                if (now.Hour > newStartTime.Hour)
+                {
+                    newStartTime = newStartTime.AddDays(1);
+                }
 
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
@@ -131,7 +156,7 @@ namespace ProcentosStickersBot
 
             _logger.Information("-----------------------------------------------------");
             _logger.Information("-----------------------------------------------------");
-            var companyDictionary = await businessLogic.UpdateStickerPackAsync(tickerList);
+            var companyDictionary = await businessLogic.UpdateStickerPackAsync(tickerList, now);
 
             _logger.Information("-----------------------------------------------------");
             await businessLogic.DeleteStickerPackAsync();

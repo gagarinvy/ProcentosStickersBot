@@ -80,14 +80,14 @@ namespace ProcentosStickersBot.Service
             _logger.Information("Stop sticker pack deleting...");
         }
 
-        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(IEnumerable<string> tickerList)
+        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(IEnumerable<string> tickerList, DateTime? now = null)
         {
             _logger.Information("Start sticker pack updating...");
 
             var companyDictionary = new Dictionary<string, Company>();
             foreach (var ticker in tickerList)
             {
-                var company = await _companyController.FillCompanyAsync(ticker);
+                var company = await _companyController.FillCompanyAsync(ticker, now);
                 companyDictionary.Add(ticker, company);
 
                 _logger.Information($"Sticker {ticker} has updated...");
@@ -165,9 +165,9 @@ namespace ProcentosStickersBot.Service
             _logger.Information("Stop sticker pack uploading...");
         }
 
-        public async Task<bool> CheckTradingDayAsync(string ticker)
+        public async Task<bool> CheckTradingDayAsync(string ticker, DateTime? now = null)
         {
-           return await _companyController.CheckTradingDayAsync(ticker);
+           return await _companyController.CheckTradingDayAsync(ticker, now);
         }
     }
 }
