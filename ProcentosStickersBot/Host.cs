@@ -63,7 +63,7 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            // await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
+            await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
 
             ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.MarketOpenHourTime,
                 appSettings.ScheduleSettings.MarketOpenMinuteTime,
