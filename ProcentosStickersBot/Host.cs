@@ -1,5 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.Buffers;
 using System.Linq;
 using System.Threading.Tasks;
 using Autofac;
@@ -63,7 +63,7 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
+            // await UpdateStickerPackAsync(appSettings, DateTimeExtensions.Now());
 
             ProcentosScheduler.IntervalInMinutes(appSettings.ScheduleSettings.MarketOpenHourTime,
                 appSettings.ScheduleSettings.MarketOpenMinuteTime,
@@ -93,10 +93,29 @@ namespace ProcentosStickersBot
         {
             var now = DateTimeExtensions.Now();
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
-            if (now > stopTime || now.DayOfWeek == DayOfWeek.Saturday || now.DayOfWeek == DayOfWeek.Sunday)
+            var isNeedReset = now > stopTime;
+
+            if (!isNeedReset)
+            {
+                var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
+                var isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX");
+
+                var timeout = 10;
+                while (!isTradingDay && timeout > 0)
+                {
+                    await Task.Delay(60000);
+
+                    isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX");
+                    --timeout;
+                }
+
+                isNeedReset = isTradingDay;
+            }
+            
+            if (isNeedReset)
             {
                 var newStartTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
-                newStartTime = now.DayOfWeek == DayOfWeek.Saturday ? newStartTime.AddDays(2) : newStartTime.AddDays(1);
+                newStartTime = newStartTime.AddDays(1);
 
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
