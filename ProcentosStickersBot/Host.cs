@@ -142,6 +142,8 @@ namespace ProcentosStickersBot
                     newStartTime = newStartTime.AddDays(1);
                 }
 
+                _firstCheck = true;
+
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
             }
