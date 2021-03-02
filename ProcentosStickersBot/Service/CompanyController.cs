@@ -83,7 +83,7 @@ namespace ProcentosStickersBot.Service
             return company;
         }
 
-        public async Task<bool> CheckTradingDayAsync(string ticker, DateTime? now = null)
+        public async Task<bool> IsTradingDayAsync(string ticker, DateTime? now = null)
         {
             var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, now:now, returnIfNotTradingDay:true);
 

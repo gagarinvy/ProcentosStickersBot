@@ -165,9 +165,9 @@ namespace ProcentosStickersBot.Service
             _logger.Information("Stop sticker pack uploading...");
         }
 
-        public async Task<bool> CheckTradingDayAsync(string ticker, DateTime? now = null)
+        public async Task<bool> IsTradingDayAsync(string ticker, DateTime? now = null)
         {
-           return await _companyController.CheckTradingDayAsync(ticker, now);
+           return await _companyController.IsTradingDayAsync(ticker, now);
         }
     }
 }

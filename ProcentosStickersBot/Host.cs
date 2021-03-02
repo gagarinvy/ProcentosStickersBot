@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Buffers;
 using System.Linq;
 using System.Threading.Tasks;
 using Autofac;
@@ -20,7 +19,8 @@ namespace ProcentosStickersBot
         private bool _isDisposed;
         private bool _isInitialized;
         private IContainer _container;
-        private bool _firstCheck = true;
+        private int _tradingDayCheckCount = 10;
+        private bool _isTradingDay;
 
         public Host(Startup startup)
         {
@@ -112,26 +112,21 @@ namespace ProcentosStickersBot
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
             var isNeedReset = now > stopTime;
 
-            if (!isNeedReset && _firstCheck)
+            if (!isNeedReset && !_isTradingDay)
             {
                 var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
-                var isTradingDay = false;
-                var timeout = 10;
-                while (timeout > 0)
-                {
-                    isTradingDay = await businessLogic.CheckTradingDayAsync("MOEX", now);
+                _isTradingDay = await businessLogic.IsTradingDayAsync("MOEX", now);
 
-                    if (isTradingDay)
+                if (!_isTradingDay)
+                {
+                    if (_tradingDayCheckCount > 0)
                     {
-                        break;
+                        --_tradingDayCheckCount;
+                        return;
                     }
 
-                    await Task.Delay(30000);
-                    --timeout;
+                    isNeedReset = true;
                 }
-
-                isNeedReset = !isTradingDay;
-                _firstCheck = false;
             }
             
             if (isNeedReset)
@@ -142,7 +137,8 @@ namespace ProcentosStickersBot
                     newStartTime = newStartTime.AddDays(1);
                 }
 
-                _firstCheck = true;
+                _isTradingDay = false;
+                _tradingDayCheckCount = 10;
 
                 SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
                 return;
