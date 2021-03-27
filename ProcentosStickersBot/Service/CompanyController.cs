@@ -22,6 +22,7 @@ namespace ProcentosStickersBot.Service
         // This dictionary is used for correct chart building. DO NOT EDIT!!!
         private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettingsDictionary = new Dictionary<int, (string width, string translateByX)>
         {
+            { 3, ("430", "1199")},
             { 4, ("420", "1209")},
             { 5, ("410", "1219")},
             { 6, ("400", "1229")},

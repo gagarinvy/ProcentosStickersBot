@@ -52,17 +52,17 @@ namespace ProcentosStickersBot
                 .SingleInstance();
 
             var currentTimeZone = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? AppSettings.MoexApiSettings.WindowsTimeZone
-                : AppSettings.MoexApiSettings.LinuxTimeZone;
+                ? AppSettings.ApiSettings.WindowsTimeZone
+                : AppSettings.ApiSettings.LinuxTimeZone;
 
             DateTimeExtensions.CurrentTimeZone = currentTimeZone;
 
             containerBuilder
-                .Register(provider => new CompanyController(AppSettings.MoexApiSettings.HistoryDataUri,
-                    AppSettings.MoexApiSettings.OnlineDataUri,
+                .Register(provider => new CompanyController(AppSettings.ApiSettings.HistoryDataUri,
+                    AppSettings.ApiSettings.OnlineDataUri,
                     AppSettings.StickerPackSettings.CultureInfo,
-                    AppSettings.MoexApiSettings.Username,
-                    AppSettings.MoexApiSettings.Password))
+                    AppSettings.ApiSettings.Username,
+                    AppSettings.ApiSettings.Password))
                 .SingleInstance();
 
             containerBuilder

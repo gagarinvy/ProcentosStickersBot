@@ -4,32 +4,19 @@ namespace ProcentosStickersBot.Settings
 {
     public class AppSettings
     {
-        public ScheduleSettings ScheduleSettings { get; set; }
-        
         public ProxySettings ProxySettings { get; set; }
 
         public TelegramBotSettings TelegramBotSettings { get; set; }
 
         public BrowserDriverSettings BrowserDriverSettings { get; set; }
 
-        public MoexApiSettings MoexApiSettings { get; set; }
+        public ScheduleSettings ScheduleSettings { get; set; }
+
+        public ApiSettings ApiSettings { get; set; }
 
         public StickerPackSettings StickerPackSettings { get; set; }
 
         public Dictionary<string, CompanyInfo> CompanyInfoDictionary { get; set; }
-    }
-
-    public class ScheduleSettings
-    {
-        public int MarketOpenHourTime { get; set; }
-
-        public int MarketOpenMinuteTime { get; set; }
-
-        public int MarketCloseHourTime { get; set; }
-
-        public int MarketCloseMinuteTime { get; set; }
-
-        public int TimePeriod { get; set; }
     }
 
     public class ProxySettings
@@ -61,7 +48,20 @@ namespace ProcentosStickersBot.Settings
         public List<string> ArgumentOptions { get; set; }
     }
 
-    public class MoexApiSettings
+    public class ScheduleSettings
+    {
+        public int MarketOpenHourTime { get; set; }
+
+        public int MarketOpenMinuteTime { get; set; }
+
+        public int MarketCloseHourTime { get; set; }
+
+        public int MarketCloseMinuteTime { get; set; }
+
+        public int TimePeriod { get; set; }
+    }
+
+    public class ApiSettings
     {
         public string HistoryDataUri { get; set; }
 
