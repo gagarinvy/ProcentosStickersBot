@@ -9,18 +9,17 @@ using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using ProcentosStickersBot.Model;
 using ProcentosStickersBot.Service.Extensions;
+using ProcentosStickersBot.Settings;
 
 namespace ProcentosStickersBot.Service
 {
     public class CompanyController : IDisposable
     {
-        private readonly string _historyDataUri;
-        private readonly string _onlineDataUri;
-        private readonly HttpClient _httpClient;
         private readonly CultureInfo _cultureInfo;
+        private readonly Dictionary<string, (HttpClient HttpClient, ApiSettings ApiSettings)> _connectionInfo = new Dictionary<string, (HttpClient httpClient, ApiSettings apiSettings)>();
 
         // This dictionary is used for correct chart building. DO NOT EDIT!!!
-        private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettingsDictionary = new Dictionary<int, (string width, string translateByX)>
+        private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettings = new Dictionary<int, (string width, string translateByX)>
         {
             { 3, ("430", "1199")},
             { 4, ("420", "1209")},
@@ -30,27 +29,37 @@ namespace ProcentosStickersBot.Service
             { 8, ("380", "1249")}
         };
 
-        public CompanyController(string historyDataUri, string onlineDataUri, string cultureInfo, string username, string password)
+        public CompanyController(string cultureInfo, Dictionary<string, ApiSettings> connectionInfo)
         {
-            _httpClient = new HttpClient();
-            _httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes($"{username}:{password}")));
-            
-            _historyDataUri = historyDataUri;
-            _onlineDataUri = onlineDataUri;
+            foreach (var (key, connection) in connectionInfo)
+            {
+                var httpClient = new HttpClient
+                {
+                    DefaultRequestHeaders =
+                    {
+                        Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.ASCII.GetBytes($"{connection.Username}:{connection.Password}")))
+                    }
+                };
+                _connectionInfo.Add(key, (httpClient, connection));  
+            }
+
             _cultureInfo = CultureInfo.GetCultureInfo(cultureInfo);
         }
 
         public void Dispose()
         {
-            _httpClient.Dispose();
+            foreach (var current in _connectionInfo)
+            {
+                current.Value.HttpClient.Dispose();
+            }
         }
 
-        public async Task<Company> FillCompanyAsync(string ticker, DateTime? now = null)
+        public async Task<Company> FillCompanyAsync(string key, string ticker, DateTime date)
         {
-            var (historyPrice, _) = await GetPriceAndDateAsync(ticker, -1, now,true);
-            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, now:now);
+            var (historyPrice, _) = await GetPriceAndDateAsync(key, ticker, date.AddYears(-1));
+            var (onlinePrice, _) = await GetPriceAndDateAsync(key, ticker, date);
             var percentChangeForYear = (onlinePrice.Value - historyPrice.Value) / historyPrice.Value * 100.0;
-            var historyDataSet = await GetHistoryDataSetAsync(ticker, now);
+            var historyDataSet = await GetHistoryDataSetAsync(key, ticker, date);
 
             var company =  new Company
             {
@@ -78,35 +87,35 @@ namespace ProcentosStickersBot.Service
                 company.MaxPriceForYear
             });
 
-            company.StickerSettings.ChartWidth = _chartSettingsDictionary[maxLength].Width;
-            company.StickerSettings.ChartTranslateByX = _chartSettingsDictionary[maxLength].TranslateByX;
+            company.StickerSettings.ChartWidth = _chartSettings[maxLength].Width;
+            company.StickerSettings.ChartTranslateByX = _chartSettings[maxLength].TranslateByX;
 
             return company;
         }
 
-        public async Task<bool> IsTradingDayAsync(string ticker, DateTime? now = null)
+        public async Task<bool> IsTradingDayAsync(string key, string ticker, DateTime date)
         {
-            var (onlinePrice, _) = await GetPriceAndDateAsync(ticker, now:now, returnIfNotTradingDay:true);
+            var (onlinePrice, _) = await GetPriceAndDateAsync(key, ticker, date, true);
 
             return onlinePrice.HasValue;
         }
 
-        private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string ticker, DateTime? now = null)
+        private async Task<List<(DateTime Date, double Price)>> GetHistoryDataSetAsync(string key, string ticker, DateTime date)
         {
             var historyDataSet = new List<(DateTime date, double price)>();
 
-            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(ticker, now:now);
+            var (onlinePrice, onlineDate) = await GetPriceAndDateAsync(key, ticker, date);
             var stopDate = onlineDate.AddDays(-1);
             var startDate = DateTimeExtensions.Now().AddYears(-1);
 
             while (startDate.Date < stopDate.Date)
             {
-                var uri = _historyDataUri
+                var uri = _connectionInfo[key].ApiSettings.HistoryDataUri
                     .Replace("[name]", ticker)
                     .Replace("[from]", startDate.ToString("yy-MM-dd"))
                     .Replace("[till]", stopDate.ToString("yy-MM-dd"));
 
-                var json = await DownloadDataAsync(uri);
+                var json = await DownloadDataAsync(key, uri);
 
                 var data = JObject.Parse(json);
                 var array = (JArray)data["history"]["data"];
@@ -128,64 +137,66 @@ namespace ProcentosStickersBot.Service
             return historyDataSet;
         }
 
-        private async Task<(double? price, DateTime date)> GetPriceAndDateAsync(string ticker, int addYears = 0, DateTime? now = null, bool isHistory = false, bool returnIfNotTradingDay = false)
+        private async Task<(double? price, DateTime date)> GetPriceAndDateAsync(string key, string ticker, DateTime date, bool returnIfNotTradingDay = false)
         {
             var loop = true;
-            var value = string.Empty;
-            var date = now ?? DateTimeExtensions.Now();
-            date = date.AddYears(addYears);
+            double? value = null;
 
             while (loop)
             {
-                var uri = (isHistory ? _historyDataUri : _onlineDataUri)
-                    .Replace("[name]", ticker)
-                    .Replace("[from]", date.ToString("yy-MM-dd"))
-                    .Replace("[till]", date.ToString("yy-MM-dd"));
+                var uri = _connectionInfo[key].ApiSettings.OnlineDataUri.Replace("[name]", ticker);
 
-                var json = await DownloadDataAsync(uri);
+                if (uri.Contains("[from]") && uri.Contains("[till]"))
+                {
+                    uri = uri
+                        .Replace("[from]", date.ToString("yy-MM-dd"))
+                        .Replace("[till]", date.ToString("yy-MM-dd"));
+                }
+
+                var json = await DownloadDataAsync(key, uri);
 
                 var data = JObject.Parse(json);
 
-                // When, for example, monday is weekend
-                if ((data.ContainsKey("history") && !data["history"]["data"].HasValues) ||
-                    (data.ContainsKey("candles") && !data["candles"]["data"].HasValues))
-                {
-                    date = isHistory ? date.AddDays(1) : date.AddDays(-1);
+                value = (double?)data.SelectToken(_connectionInfo[key].ApiSettings.OnlineValuePath);
 
+                // When, for example, monday is weekend
+                if (!value.HasValue)
+                {
                     if (returnIfNotTradingDay)
                     {
                         return (null, date);
                     }
+
+                    date = date.AddDays(-1);
+
                     continue;
                 }
-
-                value = isHistory ? data["history"]["data"].First[11].ToString() : data["candles"]["data"].Last[1].ToString();
 
                 loop = false;
             }
 
 
-            return (Convert.ToDouble(value), date);
+            return (value, date);
         }
 
-        private async Task<string> DownloadDataAsync(string uri)
+        private async Task<string> DownloadDataAsync(string key, string uri)
         {
             var timeout = 10;
-            var (httpStatusCode, data) = await GetDataAsync(uri);
+            var (httpStatusCode, data) = await GetDataAsync(key, uri);
 
             while (httpStatusCode != HttpStatusCode.OK)
             {
-                (httpStatusCode, data) = await GetDataAsync(uri);
+                (httpStatusCode, data) = await GetDataAsync(key, uri);
                 if (timeout-- == 0)
                 {
-                    throw new Exception("Moex stock market have not responded after 10 times...");
+                    throw new Exception($"{key} stock market have not responded after 10 times...");
                 }
             }
 
             return data;
         }
 
-        private async Task<(HttpStatusCode Code, string response)> GetDataAsync(string uri)
+        private async Task<(HttpStatusCode Code, string response)> GetDataAsync(string key, string uri)
         {
             var data = string.Empty;
             var response = new HttpResponseMessage
@@ -194,7 +205,7 @@ namespace ProcentosStickersBot.Service
             };
             try
             {
-                response = await _httpClient.GetAsync(uri);
+                response = await _connectionInfo[key].HttpClient.GetAsync(uri);
             }
             catch
             {

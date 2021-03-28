@@ -12,11 +12,11 @@ namespace ProcentosStickersBot.Settings
 
         public ScheduleSettings ScheduleSettings { get; set; }
 
-        public ApiSettings ApiSettings { get; set; }
+        public ServiceSettings ServiceSettings { get; set; }
 
-        public StickerPackSettings StickerPackSettings { get; set; }
+        public TemplateStickerSettings TemplateStickerSettings { get; set; }
 
-        public Dictionary<string, CompanyInfo> CompanyInfoDictionary { get; set; }
+        public Dictionary<string, StickerPackSettings> StickerPackSettings { get; set; }
     }
 
     public class ProxySettings
@@ -61,19 +61,13 @@ namespace ProcentosStickersBot.Settings
         public int TimePeriod { get; set; }
     }
 
-    public class ApiSettings
+    public class ServiceSettings
     {
-        public string HistoryDataUri { get; set; }
-
-        public string OnlineDataUri { get; set; }
-
         public string LinuxTimeZone { get; set; }
 
         public string WindowsTimeZone { get; set; }
 
-        public string Username { get; set; }
-
-        public string Password { get; set; }
+        public string CultureInfo { get; set; }
     }
 
     public class StickerPackSettings
@@ -84,11 +78,26 @@ namespace ProcentosStickersBot.Settings
 
         public string AccessUri { get; set; }
 
-        public string CultureInfo { get; set; }
-
         public MainStickerSettings MainStickerSettings { get; set; }
 
-        public TemplateStickerSettings TemplateStickerSettings { get; set; }
+        public ApiSettings ApiSettings { get; set; }
+
+        public Dictionary<string, CompanyInfo> CompanyInfoDictionary { get; set; }
+    }
+
+    public class ApiSettings
+    {
+        public string HistoryDataUri { get; set; }
+
+        public string HistoryValuePath { get; set; }
+
+        public string OnlineDataUri { get; set; }
+
+        public string OnlineValuePath { get; set; }
+
+        public string Username { get; set; }
+
+        public string Password { get; set; }
     }
 
     public class MainStickerSettings

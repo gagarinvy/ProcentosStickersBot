@@ -6,48 +6,50 @@ using System.IO;
 using System.Threading.Tasks;
 using OpenQA.Selenium;
 using ProcentosStickersBot.Model;
-using ProcentosStickersBot.Service.Extensions;
 using ProcentosStickersBot.Settings;
 using Serilog;
 using Telegram.Bot.Exceptions;
 
 namespace ProcentosStickersBot.Service
 {
-    public class ProcentosStickersBotServiceBL
+    public class ProcentosStickersBotServiceBl
     {
         private readonly StickerController _stickerController;
         private readonly BrowserDriverController _browserDriverController;
         private readonly DrawController _drawController;
         private readonly CompanyController _companyController;
-        private readonly StickerPackSettings _stickerPackSettings;
+        private readonly TemplateStickerSettings _templateStickerSettings;
+        private readonly Dictionary<string, StickerPackSettings> _stickerPackSettings;
         private readonly ILogger _logger;
 
         private readonly string _redPercentColor = "#c8331b";
         private readonly string _greenPercentColor = "#377d2a";
 
-        public ProcentosStickersBotServiceBL(StickerController stickerController,
+        public ProcentosStickersBotServiceBl(StickerController stickerController,
             BrowserDriverController browserDriverController,
             DrawController drawController,
             CompanyController companyController,
-            StickerPackSettings stickerPackSettings,
+            TemplateStickerSettings templateStickerSettings,
+            Dictionary<string, StickerPackSettings> stickerPackSettings,
             ILogger logger)
         {
             _stickerController = stickerController;
             _browserDriverController = browserDriverController;
             _drawController = drawController;
             _companyController = companyController;
+            _templateStickerSettings = templateStickerSettings;
             _stickerPackSettings = stickerPackSettings;
             _logger = logger;
         }
 
-        public async Task CreateStickerPackAsync()
+        public async Task CreateStickerPackAsync(string key)
         {
             try
             {
-                await _stickerController.CreateNewStickerSetAsync(_stickerPackSettings.Name,
-                    _stickerPackSettings.Title,
-                    _stickerPackSettings.MainStickerSettings.FileId,
-                    _stickerPackSettings.MainStickerSettings.Emojis);
+                await _stickerController.CreateNewStickerSetAsync(_stickerPackSettings[key].Name,
+                    _stickerPackSettings[key].Title,
+                    _stickerPackSettings[key].MainStickerSettings.FileId, 
+                    _stickerPackSettings[key].MainStickerSettings.Emojis);
 
                 _logger.Information("Sticker set has created successfully...");
             }
@@ -57,37 +59,29 @@ namespace ProcentosStickersBot.Service
             }
         }
 
-        public async Task DeleteStickerPackAsync()
+        public async Task DeleteStickerPackAsync(string key)
         {
             _logger.Information("Start sticker pack deleting...");
 
-            var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings.Name)).Stickers;
+            var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings[key].Name)).Stickers;
 
-            //await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings.Name, _stickerPackSettings.MainStickerSettings.FileId, _stickerPackSettings.MainStickerSettings.Emojis);
-            var i = 0;
-            foreach (var sticker in stickerSet)
+            for (var i = 1; i < stickerSet.Length; ++i)
             {
-                if (i == 0)
-                {
-                    ++i;
-                    continue;
-                }
-
-                await _stickerController.DeleteStickerFromSetSetAsync(sticker.FileId);
-                _logger.Information($"Sticker {sticker.FileId} has deleted...");
+                await _stickerController.DeleteStickerFromSetSetAsync(stickerSet[i].FileId);
+                _logger.Information($"Sticker {stickerSet[i].FileId} has deleted...");
             }
 
             _logger.Information("Stop sticker pack deleting...");
         }
 
-        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(IEnumerable<string> tickerList, DateTime? now = null)
+        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(string key, IEnumerable<string> tickerList, DateTime date)
         {
             _logger.Information("Start sticker pack updating...");
 
             var companyDictionary = new Dictionary<string, Company>();
             foreach (var ticker in tickerList)
             {
-                var company = await _companyController.FillCompanyAsync(ticker, now);
+                var company = await _companyController.FillCompanyAsync(key, ticker, date);
                 companyDictionary.Add(ticker, company);
 
                 _logger.Information($"Sticker {ticker} has updated...");
@@ -98,7 +92,7 @@ namespace ProcentosStickersBot.Service
             return companyDictionary;
         }
 
-        public async Task UploadStickerPackAsync(Dictionary<string, Company> companyDictionary, string dateString, string timeString)
+        public async Task UploadStickerPackAsync(string key, Dictionary<string, Company> companyDictionary, string dateString, string timeString)
         {
             _logger.Information("Start sticker pack uploading...");
 
@@ -111,7 +105,7 @@ namespace ProcentosStickersBot.Service
 
                 // Fill template and save sticker svg
                 var template =
-                    (await File.ReadAllTextAsync(_stickerPackSettings.TemplateStickerSettings.TemplateSvgPath))
+                    (await File.ReadAllTextAsync(_templateStickerSettings.TemplateSvgPath))
                     .Replace("[Date]", dateString)
                     .Replace("[Time]", timeString)
                     .Replace("[Percent]", company.PercentChangeForYear)
@@ -126,18 +120,18 @@ namespace ProcentosStickersBot.Service
                     .Replace("[EndDateLabel]", company.StickerSettings.EndDateLabel)
                     .Replace("[Width]", company.StickerSettings.ChartWidth)
                     .Replace("[TranslateByX]", company.StickerSettings.ChartTranslateByX);
-                await File.WriteAllTextAsync(_stickerPackSettings.TemplateStickerSettings.ReadySvgPath, template);
+                await File.WriteAllTextAsync(_templateStickerSettings.ReadySvgPath, template);
 
                 // Open sticker svg by chrome driver, take screenshot and save sticker png
                 _browserDriverController
-                    .Navigate(Path.Combine(Directory.GetCurrentDirectory(), _stickerPackSettings.TemplateStickerSettings.ReadySvgPath));
+                    .Navigate(Path.Combine(Directory.GetCurrentDirectory(), _templateStickerSettings.ReadySvgPath));
 
                 _browserDriverController
-                    .TakeScreenShotAndSave(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath, ScreenshotImageFormat.Png);
+                    .TakeScreenShotAndSave(_templateStickerSettings.ReadyPngPath, ScreenshotImageFormat.Png);
 
                 // Crop sticker png to telegram format
                 _drawController
-                    .CropImageAndSave(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath, ImageFormat.Png, SmoothingMode.HighQuality);
+                    .CropImageAndSave(_templateStickerSettings.ReadyPngPath, ImageFormat.Png, SmoothingMode.HighQuality);
 
                 var timeout = 10;
                 var check = true;
@@ -146,8 +140,8 @@ namespace ProcentosStickersBot.Service
                     try
                     {
                         // Upload sticker to telegram server and add to sticker set
-                        var fileId = await _stickerController.GetStickerFileIdForImageAsync(_stickerPackSettings.TemplateStickerSettings.ReadyPngPath);
-                        await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings.Name, fileId, company.Emojis);
+                        var fileId = await _stickerController.GetStickerFileIdForImageAsync(_templateStickerSettings.ReadyPngPath);
+                        await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings[key].Name, fileId, company.Emojis);
                         check = false;
                     }
                     catch (Exception)
@@ -165,9 +159,9 @@ namespace ProcentosStickersBot.Service
             _logger.Information("Stop sticker pack uploading...");
         }
 
-        public async Task<bool> IsTradingDayAsync(string ticker, DateTime? now = null)
+        public async Task<bool> IsTradingDayAsync(string key, string ticker, DateTime date)
         {
-           return await _companyController.IsTradingDayAsync(ticker, now);
+           return await _companyController.IsTradingDayAsync(key, ticker, date);
         }
     }
 }

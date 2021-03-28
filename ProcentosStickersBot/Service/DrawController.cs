@@ -61,7 +61,7 @@ namespace ProcentosStickersBot.Service
             var dataX = historyDataSet.Select(s => (double)s.date.Ticks).ToArray();
             var dataY = historyDataSet.Select(s => s.price).ToArray();
 
-            var plt = new ScottPlot.Plot(873, 428); // do not change
+            var plt = new ScottPlot.Plot(873, 428); // Do not change.
             plt.Grid(false, Color.Transparent);
             plt.Style(Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent, Color.Transparent);
             plt.PlotScatter(dataX, dataY, chartColor == ChartColor.Green ? _green : _red, 4D);
@@ -70,7 +70,7 @@ namespace ProcentosStickersBot.Service
             Bitmap croppedImage;
             using (var originalImage = new Bitmap(_settings.ChartPngPath))
             {
-                var crop = new Rectangle(60, 20, 793, 368); // do not change
+                var crop = new Rectangle(60, 20, 793, 368); // Do not change.
                 croppedImage = originalImage.Clone(crop, originalImage.PixelFormat);
             }
 

@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -14,16 +16,17 @@ namespace ProcentosStickersBot.Service
     {
         private readonly int _userId;
         private readonly User _botUser;
-        private readonly string _accessUri;
-        private readonly string _mainStickerId;
+        private readonly Dictionary<string, (string MainStickerId, string AccessUri)> _stickerInfo;
 
-        public StickerController(TelegramBotClient botClient, User botUser, string mainStickerId, int userId, string accessUri)
+        public StickerController(TelegramBotClient botClient, 
+            User botUser, 
+            int userId, 
+            Dictionary<string, (string MainStickerId, string AccessUri)> stickerInfo)
         {
             BotClient = botClient;
-            _mainStickerId = mainStickerId;
             _userId = userId;
             _botUser = botUser;
-            _accessUri = accessUri;
+            _stickerInfo = stickerInfo;
 
             BotClient.OnMessage += Bot_OnMessage;
             BotClient.StartReceiving();
@@ -76,42 +79,41 @@ namespace ProcentosStickersBot.Service
 
         private void Bot_OnMessage(object sender, Telegram.Bot.Args.MessageEventArgs e)
         {
-            if (e.Message.Type == MessageType.Text)
+            if (e.Message.Type != MessageType.Text)
             {
-                if (e.Message.Text == "/start")
-                {
-                    BotClient.SendStickerAsync(e.Message.Chat.Id, new InputOnlineFile(_mainStickerId))
-                        .ConfigureAwait(false);
-
-                    var keyboard = new ReplyKeyboardMarkup
-                    {
-                        Keyboard = new[] {
-                            new[]
-                            {
-                                new KeyboardButton("Да")
-                            }
-                        },
-                        ResizeKeyboard = true
-                    };
-
-                    BotClient.SendTextMessageAsync(e.Message.Chat.Id, 
-                            "Хочешь получить стикерпак?",
-                            ParseMode.Default,
-                            false,
-                            false,
-                            0,
-                            keyboard)
-                        .ConfigureAwait(false);
-                }
-
-                if (e.Message.Text == "Да" || e.Message.Text == "да")
-                {
-                    BotClient.SendTextMessageAsync(e.Message.Chat.Id,
-                            $"<a href=\"{_accessUri} \">Тогда тапни по этому сообщению ❤️</a>",
-                            ParseMode.Html)
-                        .ConfigureAwait(false);
-                }
+                return;
             }
+
+            if (e.Message.Text == "/start")
+            {
+                var keyboard = new ReplyKeyboardMarkup
+                {
+                    Keyboard = new List<IEnumerable<KeyboardButton>> { _stickerInfo.Select(s => new KeyboardButton(s.Key)) },
+                    ResizeKeyboard = true
+                };
+
+                BotClient.SendTextMessageAsync(e.Message.Chat.Id, 
+                        "Выбери стикерпак из предложенных ниже?",
+                        ParseMode.Default,
+                        false,
+                        false,
+                        0,
+                        keyboard)
+                    .ConfigureAwait(false);
+            }
+
+            if (!_stickerInfo.ContainsKey(e.Message.Text))
+            {
+                return;
+            }
+
+            BotClient.SendStickerAsync(e.Message.Chat.Id, new InputOnlineFile(_stickerInfo[e.Message.Text].MainStickerId))
+                .ConfigureAwait(false);
+
+            BotClient.SendTextMessageAsync(e.Message.Chat.Id,
+                    $"<a href=\"{_stickerInfo[e.Message.Text].AccessUri} \">А теперь тапни по этому сообщению ❤️</a>",
+                    ParseMode.Html)
+                .ConfigureAwait(false);
         }
     }
 }

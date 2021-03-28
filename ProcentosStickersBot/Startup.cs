@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Autofac;
 using AutofacSerilogIntegration;
@@ -39,7 +40,10 @@ namespace ProcentosStickersBot
             var (botClient, botUser) = await AddTelegramBotClientAsync();
 
             containerBuilder
-                .Register(provider => new StickerController(botClient, botUser, AppSettings.StickerPackSettings.MainStickerSettings.StickerId, AppSettings.TelegramBotSettings.UserId, AppSettings.StickerPackSettings.AccessUri))
+                .Register(provider => new StickerController(botClient, 
+                    botUser, 
+                    AppSettings.TelegramBotSettings.UserId, 
+                    AppSettings.StickerPackSettings.ToDictionary(k => k.Key, v => (v.Value.MainStickerSettings.StickerId, v.Value.AccessUri))))
                 .SingleInstance();
 
             containerBuilder
@@ -48,28 +52,26 @@ namespace ProcentosStickersBot
                 .SingleInstance();
 
             containerBuilder
-                .Register(provider => new DrawController(AppSettings.StickerPackSettings.TemplateStickerSettings))
+                .Register(provider => new DrawController(AppSettings.TemplateStickerSettings))
                 .SingleInstance();
 
             var currentTimeZone = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-                ? AppSettings.ApiSettings.WindowsTimeZone
-                : AppSettings.ApiSettings.LinuxTimeZone;
+                ? AppSettings.ServiceSettings.WindowsTimeZone
+                : AppSettings.ServiceSettings.LinuxTimeZone;
 
             DateTimeExtensions.CurrentTimeZone = currentTimeZone;
 
             containerBuilder
-                .Register(provider => new CompanyController(AppSettings.ApiSettings.HistoryDataUri,
-                    AppSettings.ApiSettings.OnlineDataUri,
-                    AppSettings.StickerPackSettings.CultureInfo,
-                    AppSettings.ApiSettings.Username,
-                    AppSettings.ApiSettings.Password))
+                .Register(provider => new CompanyController(AppSettings.ServiceSettings.CultureInfo,
+                    AppSettings.StickerPackSettings.ToDictionary(k => k.Key, v => v.Value.ApiSettings)))
                 .SingleInstance();
 
             containerBuilder
-                .Register(provider => new ProcentosStickersBotServiceBL(provider.Resolve<StickerController>(),
+                .Register(provider => new ProcentosStickersBotServiceBl(provider.Resolve<StickerController>(),
                     provider.Resolve<BrowserDriverController>(),
                     provider.Resolve<DrawController>(),
                     provider.Resolve<CompanyController>(),
+                    AppSettings.TemplateStickerSettings,
                     AppSettings.StickerPackSettings,
                     provider.Resolve<ILogger>()))
                 .SingleInstance();

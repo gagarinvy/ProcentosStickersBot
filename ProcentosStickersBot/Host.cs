@@ -65,9 +65,10 @@ namespace ProcentosStickersBot
             var stickerController = _container.Resolve<StickerController>();
 
             var now = DateTimeExtensions.Now();
+            await UpdateStickerPackAsync("MOEX", appSettings.StickerPackSettings["MOEX"], now);
             if (now.Hour < appSettings.ScheduleSettings.MarketOpenHourTime)
             {
-                await UpdateStickerPackAsync(appSettings, now);
+                await UpdateStickerPackAsync("MOEX", appSettings.StickerPackSettings["MOEX"], now);
             }
 
             now = DateTimeExtensions.Now();
@@ -89,7 +90,7 @@ namespace ProcentosStickersBot
                 {
                     try
                     {
-                        await RunStickerPackAsync(appSettings);
+                        await RunStickerPackAsync("MOEX", appSettings);
                     }
                     catch (Exception ex)
                     {
@@ -106,7 +107,7 @@ namespace ProcentosStickersBot
                 });
         }
 
-        private async Task RunStickerPackAsync(AppSettings appSettings)
+        private async Task RunStickerPackAsync(string name, AppSettings appSettings)
         {
             var now = DateTimeExtensions.Now();
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
@@ -114,8 +115,8 @@ namespace ProcentosStickersBot
 
             if (!isNeedReset && !_isTradingDay)
             {
-                var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
-                _isTradingDay = await businessLogic.IsTradingDayAsync("MOEX", now);
+                var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
+                _isTradingDay = await businessLogic.IsTradingDayAsync(name, "MOEX", now);
 
                 if (!_isTradingDay)
                 {
@@ -144,31 +145,31 @@ namespace ProcentosStickersBot
                 return;
             }
 
-            await UpdateStickerPackAsync(appSettings, now);
+            await UpdateStickerPackAsync(name, appSettings.StickerPackSettings[name], now);
         }
 
-        private async Task UpdateStickerPackAsync(AppSettings appSettings, DateTime now)
+        private async Task UpdateStickerPackAsync(string name, StickerPackSettings stickerPackSettings, DateTime now)
         {
-            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBL>();
-            var tickerList = appSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
+            var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
+            var tickerList = stickerPackSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             _logger.Information("-----------------------------------------------------");
             _logger.Information("-----------------------------------------------------");
-            var companyDictionary = await businessLogic.UpdateStickerPackAsync(tickerList, now);
+            var companyDictionary = await businessLogic.UpdateStickerPackAsync(name, tickerList, now);
 
             _logger.Information("-----------------------------------------------------");
-            await businessLogic.DeleteStickerPackAsync();
+            await businessLogic.DeleteStickerPackAsync(name);
             _logger.Information("-----------------------------------------------------");
 
             foreach (var (key, value) in companyDictionary)
             {
-                value.Emojis = appSettings.CompanyInfoDictionary[key].Emojis;
-                value.Name = appSettings.CompanyInfoDictionary[key].Name;
+                value.Emojis = stickerPackSettings.CompanyInfoDictionary[key].Emojis;
+                value.Name = stickerPackSettings.CompanyInfoDictionary[key].Name;
             }
 
             var dateString = now.ToString("dd.MM.yyyy");
             var timeString = now.AddMinutes(-15).ToString("HH:mm");
-            await businessLogic.UploadStickerPackAsync(companyDictionary, dateString, timeString);
+            await businessLogic.UploadStickerPackAsync(name, companyDictionary, dateString, timeString);
             _logger.Information("-----------------------------------------------------");
             _logger.Information("-----------------------------------------------------");
         }
