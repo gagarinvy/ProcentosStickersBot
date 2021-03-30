@@ -16,13 +16,16 @@ namespace ProcentosStickersBot
 {
     public class Host : IDisposable
     {
-        private readonly ILogger _logger;
-        private readonly Startup _startup;
         private bool _isDisposed;
         private bool _isInitialized;
         private IContainer _container;
-        private int _tradingDayCheckCount = 10;
-        private bool _isTradingDay;
+
+        private int _tradingPackCheckCount = 3;
+
+        private readonly ILogger _logger;
+        private readonly Startup _startup;
+        private readonly Random _random = new Random();
+        private readonly int _randomTickerListLength = 3;
 
         public Host(Startup startup)
         {
@@ -87,7 +90,10 @@ namespace ProcentosStickersBot
                 {
                     try
                     {
-                        await RunStickerPackAsync("MOEX", appSettings);
+                        var packInfoDict = appSettings.StickerPackSettings.ToDictionary(k => k.Key,
+                            v => GetRandomStringListFromArray(v.Value.CompanyInfoDictionary.Select(s => s.Key).ToList(), _randomTickerListLength));
+                        
+                        await RunStickerPacksAsync(packInfoDict, appSettings.ScheduleSettings);
                     }
                     catch (Exception ex)
                     {
@@ -104,45 +110,55 @@ namespace ProcentosStickersBot
                 });
         }
 
-        private async Task RunStickerPackAsync(string packKey, AppSettings appSettings)
+        private async Task RunStickerPacksAsync(Dictionary<string, List<string>> packInfoDict, ScheduleSettings settings)
         {
             var now = DateTime.UtcNow.ToCurrentTimeZone();
-            var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
+            var stopTime = new DateTime(now.Year, now.Month, now.Day, settings.MarketCloseHourTime, settings.MarketCloseMinuteTime, 0, 0);
             var isNeedReset = now > stopTime;
 
-            if (!isNeedReset && !_isTradingDay)
+            var packKeyListForUpdate = new List<string>();
+            if (!isNeedReset)
             {
-                var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
-                _isTradingDay = await businessLogic.IsTradingDayAsync(packKey, "MOEX");
-
-                if (!_isTradingDay)
+                foreach (var packInfo in packInfoDict)
                 {
-                    if (_tradingDayCheckCount > 0)
-                    {
-                        --_tradingDayCheckCount;
-                        return;
-                    }
+                    var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
 
-                    isNeedReset = true;
+                    foreach (var tickerToCheck in packInfo.Value)
+                    {
+                        var isTradingPack = await businessLogic.IsTradingDayAsync(packInfo.Key, tickerToCheck);
+
+                        if (!isTradingPack)
+                        {
+                            continue;
+                        }
+
+                        packKeyListForUpdate.Add(packInfo.Key);
+                        break;
+                    }
                 }
             }
-            
-            if (isNeedReset)
+
+            if (!packKeyListForUpdate.Any() && _tradingPackCheckCount > 0)
             {
-                var newStartTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketOpenHourTime, appSettings.ScheduleSettings.MarketOpenMinuteTime, 0, 0);
+                --_tradingPackCheckCount;
+                return;
+            }
+
+            if (isNeedReset || !packKeyListForUpdate.Any())
+            {
+                _tradingPackCheckCount = 3;
+
+                var newStartTime = new DateTime(now.Year, now.Month, now.Day, settings.MarketOpenHourTime, settings.MarketOpenMinuteTime, 0, 0);
                 if (now.Hour > newStartTime.Hour)
                 {
                     newStartTime = newStartTime.AddDays(1);
                 }
 
-                _isTradingDay = false;
-                _tradingDayCheckCount = 10;
-
-                SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(appSettings.ScheduleSettings.TimePeriod));
+                SchedulerService.Timer.Change(newStartTime - now, TimeSpan.FromMinutes(settings.TimePeriod));
                 return;
             }
 
-            await UpdateStickerPacksAsync(new List<string> { packKey });
+            await UpdateStickerPacksAsync(packKeyListForUpdate);
         }
 
         private async Task UpdateStickerPacksAsync(IReadOnlyCollection<string> packKeyList)
@@ -161,6 +177,26 @@ namespace ProcentosStickersBot
                 await businessLogic.DeleteStickerPackAsync(packKey);
                 await businessLogic.UploadStickerPackAsync(packKey, updateInfo[packKey]);
             }
+        }
+
+        private List<string> GetRandomStringListFromArray(IReadOnlyList<string> array, int count)
+        {
+            var answer = new List<string>();
+
+            while (count > 0)
+            {
+                var index = _random.Next(array.Count);
+
+                if (answer.Contains(array[index]))
+                {
+                    continue;
+                }
+
+                answer.Add(array[index]);
+                --count;
+            }
+
+            return answer;
         }
     }
 }

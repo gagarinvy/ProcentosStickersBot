@@ -93,7 +93,7 @@ namespace ProcentosStickersBot.Service
                 };
 
                 BotClient.SendTextMessageAsync(e.Message.Chat.Id, 
-                        "Выбери стикерпак из предложенных ниже?",
+                        "Выбери стикерпак из предложенных ниже!",
                         ParseMode.Default,
                         false,
                         false,
@@ -111,7 +111,7 @@ namespace ProcentosStickersBot.Service
                 .ConfigureAwait(false);
 
             BotClient.SendTextMessageAsync(e.Message.Chat.Id,
-                    $"<a href=\"{_stickerInfo[e.Message.Text].AccessUri} \">А теперь тапни по этому сообщению ❤️</a>",
+                    $"<a href=\"{_stickerInfo[e.Message.Text].AccessUri}_by_{_botUser.Username}\">А теперь тапни по этому сообщению ❤️</a>",
                     ParseMode.Html)
                 .ConfigureAwait(false);
         }

@@ -70,7 +70,7 @@ namespace ProcentosStickersBot.Service
 
             var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings[packKey].Name)).Stickers;
 
-            for (var i = 1; i < stickerSet.Length; ++i)
+            for (var i = 3; i < stickerSet.Length; ++i)
             {
                 await _stickerController.DeleteStickerFromSetSetAsync(stickerSet[i].FileId);
                 _logger.Information($"Sticker {stickerSet[i].FileId} has deleted from \"{packKey}\" sticker pack...");
@@ -132,7 +132,7 @@ namespace ProcentosStickersBot.Service
                     .Replace("[CurrentPrice]", company.CurrentPrice)
                     .Replace("[Ticker]", ticker)
                     .Replace("[Name]", company.Name)
-                    .Replace("[FontSize]", GetFontSizeForImage(company.Name.Length))
+                    .Replace("[FontSize]", GetFontSizeForSticker(company.Name.Length))
                     .Replace("[MaxPrice]", company.MaxPriceForYear)
                     .Replace("[MiddlePrice]", company.MiddlePriceForYear)
                     .Replace("[MinPrice]", company.MinPriceForYear)
@@ -185,8 +185,8 @@ namespace ProcentosStickersBot.Service
            return await _companyController.IsTradingDayAsync(_stickerPackSettings[packKey].ApiKey, ticker);
         }
 
-        // This function is used for correct image building. DO NOT EDIT!!!
-        private string GetFontSizeForImage(int nameLength)
+        // This function is used for correct sticker building. DO NOT EDIT!!!
+        private string GetFontSizeForSticker(int nameLength)
         {
             if (nameLength <= 11)
             {

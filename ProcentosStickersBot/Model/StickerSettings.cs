@@ -2,8 +2,6 @@
 {
     public class StickerSettings
     {
-        public string FontSizeName { get; set; }
-
         public string DateLabel { get; set; }
 
         public string TimeLabel { get; set; }

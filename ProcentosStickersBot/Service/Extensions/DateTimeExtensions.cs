@@ -13,7 +13,9 @@ namespace ProcentosStickersBot.Service.Extensions
         {
             return string.IsNullOrEmpty(CurrentTimeZone) || dateTime.Kind == DateTimeKind.Local
                 ? dateTime
-                : TimeZoneInfo.ConvertTime(dateTime, TimeZoneInfo.FindSystemTimeZoneById("UTC"), TimeZoneInfo.FindSystemTimeZoneById(CurrentTimeZone));
+                : TimeZoneInfo.ConvertTime(dateTime, 
+                    TimeZoneInfo.FindSystemTimeZoneById("UTC"), 
+                    TimeZoneInfo.FindSystemTimeZoneById(CurrentTimeZone));
         }
 
         public static string ToFormatString(this DateTime dateTime, string dateTimeFormat)
@@ -30,19 +32,9 @@ namespace ProcentosStickersBot.Service.Extensions
                 return null;
             }
 
-            DateTime dateTime;
-
-            if (dateTimeFormat == Unix)
-            {
-                var unixTimeSeconds = (int)jToken;
-                dateTime = DateTimeOffset.FromUnixTimeSeconds(unixTimeSeconds).DateTime.ToCurrentTimeZone();
-            }
-            else
-            {
-                dateTime = (DateTime)jToken;
-            }
-
-            return dateTime;
+            return dateTimeFormat == Unix 
+                ? DateTimeOffset.FromUnixTimeSeconds((int)jToken).DateTime.ToCurrentTimeZone() 
+                : (DateTime)jToken;
         }
     }
 }

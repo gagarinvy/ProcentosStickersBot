@@ -13,7 +13,8 @@ namespace ProcentosStickersBot.Service
 {
     public class ApiController : IDisposable
     {
-        private readonly Dictionary<string, (HttpClient HttpClient, ApiSettings Settings)> _apiCatalog = new Dictionary<string, (HttpClient httpClient, ApiSettings apiSettings)>();
+        private readonly Dictionary<string, (HttpClient HttpClient, ApiSettings Settings)> _apiCatalog = 
+            new Dictionary<string, (HttpClient httpClient, ApiSettings apiSettings)>();
 
         public ApiController(Dictionary<string, ApiSettings> apiSettings)
         {
