@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Autofac;
 using Newtonsoft.Json;
+using ProcentosStickersBot.Model;
 using ProcentosStickersBot.Service;
 using ProcentosStickersBot.Service.Extensions;
 using ProcentosStickersBot.Service.Schedule;
@@ -64,14 +66,9 @@ namespace ProcentosStickersBot
             var appSettings = _container.Resolve<AppSettings>();
             var stickerController = _container.Resolve<StickerController>();
 
-            var now = DateTimeExtensions.Now();
-            await UpdateStickerPackAsync("MOEX", appSettings.StickerPackSettings["MOEX"], now);
-            if (now.Hour < appSettings.ScheduleSettings.MarketOpenHourTime)
-            {
-                await UpdateStickerPackAsync("MOEX", appSettings.StickerPackSettings["MOEX"], now);
-            }
+            await UpdateStickerPacksAsync(appSettings.StickerPackSettings.Keys);
 
-            now = DateTimeExtensions.Now();
+            var now = DateTime.UtcNow.ToCurrentTimeZone();
             var startHourTime = appSettings.ScheduleSettings.MarketOpenHourTime;
             var startMinuteTime = appSettings.ScheduleSettings.MarketOpenMinuteTime;
             if ((now.Hour > appSettings.ScheduleSettings.MarketOpenHourTime ||
@@ -107,16 +104,16 @@ namespace ProcentosStickersBot
                 });
         }
 
-        private async Task RunStickerPackAsync(string name, AppSettings appSettings)
+        private async Task RunStickerPackAsync(string packKey, AppSettings appSettings)
         {
-            var now = DateTimeExtensions.Now();
+            var now = DateTime.UtcNow.ToCurrentTimeZone();
             var stopTime = new DateTime(now.Year, now.Month, now.Day, appSettings.ScheduleSettings.MarketCloseHourTime, appSettings.ScheduleSettings.MarketCloseMinuteTime, 0, 0);
             var isNeedReset = now > stopTime;
 
             if (!isNeedReset && !_isTradingDay)
             {
                 var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
-                _isTradingDay = await businessLogic.IsTradingDayAsync(name, "MOEX", now);
+                _isTradingDay = await businessLogic.IsTradingDayAsync(packKey, "MOEX");
 
                 if (!_isTradingDay)
                 {
@@ -145,33 +142,25 @@ namespace ProcentosStickersBot
                 return;
             }
 
-            await UpdateStickerPackAsync(name, appSettings.StickerPackSettings[name], now);
+            await UpdateStickerPacksAsync(new List<string> { packKey });
         }
 
-        private async Task UpdateStickerPackAsync(string name, StickerPackSettings stickerPackSettings, DateTime now)
+        private async Task UpdateStickerPacksAsync(IReadOnlyCollection<string> packKeyList)
         {
             var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
-            var tickerList = stickerPackSettings.CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
-            _logger.Information("-----------------------------------------------------");
-            _logger.Information("-----------------------------------------------------");
-            var companyDictionary = await businessLogic.UpdateStickerPackAsync(name, tickerList, now);
-
-            _logger.Information("-----------------------------------------------------");
-            await businessLogic.DeleteStickerPackAsync(name);
-            _logger.Information("-----------------------------------------------------");
-
-            foreach (var (key, value) in companyDictionary)
+            var updateInfo = new Dictionary<string, Dictionary<string, Company>>();
+            foreach (var packKey in packKeyList)
             {
-                value.Emojis = stickerPackSettings.CompanyInfoDictionary[key].Emojis;
-                value.Name = stickerPackSettings.CompanyInfoDictionary[key].Name;
+                var companyDictionary = await businessLogic.UpdateStickerPackAsync(packKey);
+                updateInfo.Add(packKey, companyDictionary);
             }
 
-            var dateString = now.ToString("dd.MM.yyyy");
-            var timeString = now.AddMinutes(-15).ToString("HH:mm");
-            await businessLogic.UploadStickerPackAsync(name, companyDictionary, dateString, timeString);
-            _logger.Information("-----------------------------------------------------");
-            _logger.Information("-----------------------------------------------------");
+            foreach (var packKey in packKeyList)
+            {
+                await businessLogic.DeleteStickerPackAsync(packKey);
+                await businessLogic.UploadStickerPackAsync(packKey, updateInfo[packKey]);
+            }
         }
     }
 }

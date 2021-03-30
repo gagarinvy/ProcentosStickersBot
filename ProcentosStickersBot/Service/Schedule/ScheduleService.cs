@@ -10,7 +10,7 @@ namespace ProcentosStickersBot.Service.Schedule
 
         public static void ScheduleTask(int hour, int min, double intervalInMinutes, Action task)
         {
-            var now = DateTimeExtensions.Now();
+            var now = DateTime.UtcNow.ToCurrentTimeZone();
             var firstRun = new DateTime(now.Year, now.Month, now.Day, hour, min, 0, 0);
             if (now > firstRun)
             {

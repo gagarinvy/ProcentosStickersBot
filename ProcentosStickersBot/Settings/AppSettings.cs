@@ -16,6 +16,8 @@ namespace ProcentosStickersBot.Settings
 
         public TemplateStickerSettings TemplateStickerSettings { get; set; }
 
+        public Dictionary<string, ApiSettings> ApiSettings { get; set; }
+
         public Dictionary<string, StickerPackSettings> StickerPackSettings { get; set; }
     }
 
@@ -70,6 +72,28 @@ namespace ProcentosStickersBot.Settings
         public string CultureInfo { get; set; }
     }
 
+    public class ApiSettings
+    {
+        public ApiData HistoryData { get; set; }
+
+        public ApiData CurrentData { get; set; }
+
+        public string DateTimeFormat { get; set; }
+
+        public string Username { get; set; }
+
+        public string Password { get; set; }
+    }
+
+    public class ApiData
+    {
+        public string Uri { get; set; }
+
+        public string PriceJsonPath { get; set; }
+
+        public string DateJsonPath { get; set; }
+    }
+
     public class StickerPackSettings
     {
         public string Name { get; set; }
@@ -78,33 +102,20 @@ namespace ProcentosStickersBot.Settings
 
         public string AccessUri { get; set; }
 
+        public string ApiKey { get; set; }
+
+        public string CurrencySymbol { get; set; }
+
         public MainStickerSettings MainStickerSettings { get; set; }
 
-        public ApiSettings ApiSettings { get; set; }
-
         public Dictionary<string, CompanyInfo> CompanyInfoDictionary { get; set; }
-    }
-
-    public class ApiSettings
-    {
-        public string HistoryDataUri { get; set; }
-
-        public string HistoryValuePath { get; set; }
-
-        public string OnlineDataUri { get; set; }
-
-        public string OnlineValuePath { get; set; }
-
-        public string Username { get; set; }
-
-        public string Password { get; set; }
     }
 
     public class MainStickerSettings
     {
         public string StickerId { get; set; }
 
-        public string FileId { get; set; }
+        public string Path { get; set; }
 
         public string Emojis { get; set; }
     }

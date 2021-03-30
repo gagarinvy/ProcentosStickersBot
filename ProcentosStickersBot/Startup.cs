@@ -62,8 +62,12 @@ namespace ProcentosStickersBot
             DateTimeExtensions.CurrentTimeZone = currentTimeZone;
 
             containerBuilder
+                .Register(provider => new ApiController(AppSettings.ApiSettings.ToDictionary(k => k.Key, v => v.Value)))
+                .SingleInstance();
+
+            containerBuilder
                 .Register(provider => new CompanyController(AppSettings.ServiceSettings.CultureInfo,
-                    AppSettings.StickerPackSettings.ToDictionary(k => k.Key, v => v.Value.ApiSettings)))
+                    provider.Resolve<ApiController>()))
                 .SingleInstance();
 
             containerBuilder

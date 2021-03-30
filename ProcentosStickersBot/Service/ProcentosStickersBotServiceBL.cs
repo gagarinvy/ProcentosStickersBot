@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using OpenQA.Selenium;
 using ProcentosStickersBot.Model;
@@ -42,77 +43,96 @@ namespace ProcentosStickersBot.Service
             _logger = logger;
         }
 
-        public async Task CreateStickerPackAsync(string key)
+        public async Task CreateStickerPackAsync(string packKey)
         {
             try
             {
-                await _stickerController.CreateNewStickerSetAsync(_stickerPackSettings[key].Name,
-                    _stickerPackSettings[key].Title,
-                    _stickerPackSettings[key].MainStickerSettings.FileId, 
-                    _stickerPackSettings[key].MainStickerSettings.Emojis);
+                var fileId = await _stickerController.GetStickerFileIdForImageAsync(_stickerPackSettings[packKey].MainStickerSettings.Path);
 
-                _logger.Information("Sticker set has created successfully...");
+                await _stickerController.CreateNewStickerSetAsync(_stickerPackSettings[packKey].Name,
+                    _stickerPackSettings[packKey].Title,
+                    fileId, 
+                    _stickerPackSettings[packKey].MainStickerSettings.Emojis);
+
+                _logger.Information($"Sticker set \"{packKey}\" has created successfully...");
             }
             catch (StickerSetNameExistsException ex)
             {
-                _logger.Error(ex, "Sticker set name already exist...");
+                _logger.Error(ex, $"Sticker set \"{packKey}\" name already exist...");
             }
         }
 
-        public async Task DeleteStickerPackAsync(string key)
+        public async Task DeleteStickerPackAsync(string packKey)
         {
-            _logger.Information("Start sticker pack deleting...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information($"Start sticker pack \"{packKey}\" deleting...");
 
-            var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings[key].Name)).Stickers;
+            var stickerSet = (await _stickerController.GetStickerSetAsync(_stickerPackSettings[packKey].Name)).Stickers;
 
             for (var i = 1; i < stickerSet.Length; ++i)
             {
                 await _stickerController.DeleteStickerFromSetSetAsync(stickerSet[i].FileId);
-                _logger.Information($"Sticker {stickerSet[i].FileId} has deleted...");
+                _logger.Information($"Sticker {stickerSet[i].FileId} has deleted from \"{packKey}\" sticker pack...");
             }
 
-            _logger.Information("Stop sticker pack deleting...");
+            _logger.Information($"Stop sticker pack \"{packKey}\" deleting...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
         }
 
-        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(string key, IEnumerable<string> tickerList, DateTime date)
+        public async Task<Dictionary<string, Company>> UpdateStickerPackAsync(string packKey)
         {
-            _logger.Information("Start sticker pack updating...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information($"Start sticker pack \"{packKey}\" updating...");
+
+            var tickerList = _stickerPackSettings[packKey].CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
 
             var companyDictionary = new Dictionary<string, Company>();
             foreach (var ticker in tickerList)
             {
-                var company = await _companyController.FillCompanyAsync(key, ticker, date);
+                var company = await _companyController.FillCompanyAsync(_stickerPackSettings[packKey].ApiKey, ticker);
+                company.Emojis = _stickerPackSettings[packKey].CompanyInfoDictionary[ticker].Emojis;
+                company.Name = _stickerPackSettings[packKey].CompanyInfoDictionary[ticker].Name;
                 companyDictionary.Add(ticker, company);
 
-                _logger.Information($"Sticker {ticker} has updated...");
+                _logger.Information($"Sticker {ticker} has updated for \"{packKey}\" sticker pack...");
             }
 
-            _logger.Information("Stop sticker pack updating...");
+            _logger.Information($"Stop sticker pack \"{packKey}\" updating...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
 
             return companyDictionary;
         }
 
-        public async Task UploadStickerPackAsync(string key, Dictionary<string, Company> companyDictionary, string dateString, string timeString)
+        public async Task UploadStickerPackAsync(string packKey, Dictionary<string, Company> companyDictionary)
         {
-            _logger.Information("Start sticker pack uploading...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information($"Start sticker pack \"{packKey}\" uploading...");
 
             foreach (var (ticker, company) in companyDictionary)
             {
                 var isNegativePercent = company.PercentChangeForYear.Contains("-");
 
-                //Create and save chart by history data set
+                // Create and save chart by history data set.
                 _drawController.CreateChartAndSave(company.HistoryDataSet, isNegativePercent ? ChartColor.Red : ChartColor.Green);
 
-                // Fill template and save sticker svg
+                // Fill template and save sticker svg.
                 var template =
                     (await File.ReadAllTextAsync(_templateStickerSettings.TemplateSvgPath))
-                    .Replace("[Date]", dateString)
-                    .Replace("[Time]", timeString)
+                    .Replace("[IndexName]", packKey)
+                    .Replace("[CurrencySymbol]", _stickerPackSettings[packKey].CurrencySymbol)
+                    .Replace("[Date]", company.StickerSettings.DateLabel)
+                    .Replace("[Time]", company.StickerSettings.TimeLabel)
                     .Replace("[Percent]", company.PercentChangeForYear)
                     .Replace("[PercentColor]", isNegativePercent ? _redPercentColor : _greenPercentColor)
                     .Replace("[CurrentPrice]", company.CurrentPrice)
                     .Replace("[Ticker]", ticker)
                     .Replace("[Name]", company.Name)
+                    .Replace("[FontSize]", GetFontSizeForImage(company.Name.Length))
                     .Replace("[MaxPrice]", company.MaxPriceForYear)
                     .Replace("[MiddlePrice]", company.MiddlePriceForYear)
                     .Replace("[MinPrice]", company.MinPriceForYear)
@@ -122,27 +142,26 @@ namespace ProcentosStickersBot.Service
                     .Replace("[TranslateByX]", company.StickerSettings.ChartTranslateByX);
                 await File.WriteAllTextAsync(_templateStickerSettings.ReadySvgPath, template);
 
-                // Open sticker svg by chrome driver, take screenshot and save sticker png
+                // Open sticker svg by chrome driver, take screenshot and save sticker png.
                 _browserDriverController
                     .Navigate(Path.Combine(Directory.GetCurrentDirectory(), _templateStickerSettings.ReadySvgPath));
 
                 _browserDriverController
                     .TakeScreenShotAndSave(_templateStickerSettings.ReadyPngPath, ScreenshotImageFormat.Png);
 
-                // Crop sticker png to telegram format
+                // Crop sticker png to telegram format.
                 _drawController
                     .CropImageAndSave(_templateStickerSettings.ReadyPngPath, ImageFormat.Png, SmoothingMode.HighQuality);
 
                 var timeout = 10;
-                var check = true;
-                while (check)
+                while (true)
                 {
                     try
                     {
-                        // Upload sticker to telegram server and add to sticker set
+                        // Upload sticker to telegram server and add to sticker set.
                         var fileId = await _stickerController.GetStickerFileIdForImageAsync(_templateStickerSettings.ReadyPngPath);
-                        await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings[key].Name, fileId, company.Emojis);
-                        check = false;
+                        await _stickerController.AddStickerToSetSetAsync(_stickerPackSettings[packKey].Name, fileId, company.Emojis);
+                        break;
                     }
                     catch (Exception)
                     {
@@ -153,15 +172,33 @@ namespace ProcentosStickersBot.Service
                     }
                 }
 
-                _logger.Information($"Sticker {ticker} has uploaded...");
+                _logger.Information($"Sticker {ticker} has uploaded for \"{packKey}\" sticker pack...");
             }
 
-            _logger.Information("Stop sticker pack uploading...");
+            _logger.Information($"Stop sticker pack \"{packKey}\" uploading...");
+            _logger.Information("-----------------------------------------------------");
+            _logger.Information("-----------------------------------------------------");
         }
 
-        public async Task<bool> IsTradingDayAsync(string key, string ticker, DateTime date)
+        public async Task<bool> IsTradingDayAsync(string packKey, string ticker)
         {
-           return await _companyController.IsTradingDayAsync(key, ticker, date);
+           return await _companyController.IsTradingDayAsync(_stickerPackSettings[packKey].ApiKey, ticker);
+        }
+
+        // This function is used for correct image building. DO NOT EDIT!!!
+        private string GetFontSizeForImage(int nameLength)
+        {
+            if (nameLength <= 11)
+            {
+                return "32";
+            }
+
+            if (nameLength <= 13)
+            {
+                return "30";
+            }
+
+            return nameLength <= 15 ? "28" : "26";
         }
     }
 }
