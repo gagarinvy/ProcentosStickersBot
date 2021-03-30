@@ -119,15 +119,15 @@ namespace ProcentosStickersBot
             var packKeyListForUpdate = new List<string>();
             if (!isNeedReset)
             {
+                var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
+
                 foreach (var packInfo in packInfoDict)
                 {
-                    var businessLogic = _container.Resolve<ProcentosStickersBotServiceBl>();
-
                     foreach (var tickerToCheck in packInfo.Value)
                     {
-                        var isTradingPack = await businessLogic.IsTradingDayAsync(packInfo.Key, tickerToCheck);
+                        var isTradingDay = await businessLogic.IsTradingDayAsync(packInfo.Key, tickerToCheck);
 
-                        if (!isTradingPack)
+                        if (!isTradingDay)
                         {
                             continue;
                         }

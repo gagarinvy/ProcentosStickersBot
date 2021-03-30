@@ -27,7 +27,7 @@ namespace ProcentosStickersBot.Service.Extensions
 
         public static DateTime? ToDateTime(this JToken jToken, string dateTimeFormat)
         {
-            if (jToken.Type == JTokenType.Null)
+            if (jToken == null || jToken.Type == JTokenType.Null)
             {
                 return null;
             }
