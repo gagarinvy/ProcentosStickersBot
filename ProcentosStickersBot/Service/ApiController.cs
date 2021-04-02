@@ -73,10 +73,7 @@ namespace ProcentosStickersBot.Service
                     .Where(w => w.First.HasValue && w.Second.HasValue)
                     .Select(s => (s.First.Value, s.Second.Value)));
 
-                if (historyDataSet.Last().Date < stopDate)
-                {
-                    startDate = historyDataSet.Last().Date.AddDays(1);
-                }
+                startDate = historyDataSet.Last().Date.AddDays(1);
             }
 
             return historyDataSet;
