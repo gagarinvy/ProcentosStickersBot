@@ -14,14 +14,28 @@ namespace ProcentosStickersBot.Service
         private readonly ApiController _apiController;
 
         // This dictionary is used for correct chart building. DO NOT EDIT!!!
-        private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettings = new Dictionary<int, (string width, string translateByX)>
+        private readonly Dictionary<int, (string Width, string TranslateByX)> _chartSettings = new Dictionary<int, (string Width, string TranslateByX)>
         {
             { 3, ("430", "1199")},
             { 4, ("420", "1209")},
             { 5, ("410", "1219")},
             { 6, ("400", "1229")},
             { 7, ("390", "1239")},
-            { 8, ("380", "1249")}
+            { 8, ("380", "1249")},
+            { 9, ("370", "1259")}
+        };
+
+        // This dictionary is used for correct sticker building. DO NOT EDIT!!!
+        private readonly Dictionary<int, (string PercentWith1, string PercentWith2)> _percentSettings = new Dictionary<int, (string PercentWith1, string PercentWith2)>
+        {
+            { 3, ("1534.001", "1288.001")},
+            { 4, ("1527.001", "1282.001")},
+            { 5, ("1521.001", "1276.001")},
+            { 6, ("1515.001", "1270.001")},
+            { 7, ("1509.001", "1264.001")},
+            { 8, ("1503.001", "1258.001")},
+            { 9, ("1496.001", "1251.001")},
+            { 10, ("1490.001", "1245.001")}
         };
 
         public CompanyController(string cultureInfo, ApiController apiController)
@@ -72,6 +86,8 @@ namespace ProcentosStickersBot.Service
 
             company.StickerSettings.ChartWidth = _chartSettings[maxLength].Width;
             company.StickerSettings.ChartTranslateByX = _chartSettings[maxLength].TranslateByX;
+            company.StickerSettings.PercentWidth1 = _percentSettings[company.PercentChangeForYear.Length].PercentWith1;
+            company.StickerSettings.PercentWidth2 = _percentSettings[company.PercentChangeForYear.Length].PercentWith2;
 
             return company;
         }

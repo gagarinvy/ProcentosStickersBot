@@ -151,8 +151,8 @@
         </g>
       </g>
 	  <g id="Percent" transform="translate(-18.001 -10)">
-        <text id="Percent" class="cls-8" transform="translate(1517.001 293)"><tspan x="0.706" y="25">[Percent] %</tspan></text>
-        <text id="ChangeByYear" class="cls-9" transform="translate(1272.001 293)"><tspan x="0" y="23">Изменение за год:</tspan></text>
+        <text id="Percent" class="cls-8" transform="translate([PercentWidth1] 293)"><tspan x="0.706" y="25">[Percent] %</tspan></text>
+        <text id="ChangeByYear" class="cls-9" transform="translate([PercentWidth2] 293)"><tspan x="0" y="23">Изменение за год:</tspan></text>
       </g>
       <text id="DateTime" class="cls-4" transform="translate(1197.001 520)"><tspan x="0" y="17" xml:space="preserve">﻿Цена на [Date] | [Time] (GMT+3)    </tspan></text>
       <rect id="Chart" class="cls-17" width="[Width]" height="166" transform="translate([TranslateByX] 323)"/>

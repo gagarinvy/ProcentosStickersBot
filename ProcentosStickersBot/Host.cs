@@ -181,13 +181,14 @@ namespace ProcentosStickersBot
 
         private List<string> GetRandomStringListFromArray(IReadOnlyList<string> array, int count)
         {
+            var notMatched = new List<string> { "RUB=X", "EURRUB=X", "CNYRUB=X", "CHFRUB=X", "GBPRUB=X" };
             var answer = new List<string>();
 
             while (count > 0)
             {
                 var index = _random.Next(array.Count);
 
-                if (answer.Contains(array[index]))
+                if (answer.Contains(array[index]) || notMatched.Contains(array[index]))
                 {
                     continue;
                 }

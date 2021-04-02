@@ -13,5 +13,9 @@
         public string MiddleDateLabel { get; set; }
 
         public string EndDateLabel { get; set; }
+
+        public string PercentWidth1 { get; set; }
+
+        public string PercentWidth2 { get; set; }
     }
 }

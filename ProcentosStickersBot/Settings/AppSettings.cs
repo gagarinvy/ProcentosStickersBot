@@ -104,8 +104,6 @@ namespace ProcentosStickersBot.Settings
 
         public string ApiKey { get; set; }
 
-        public string CurrencySymbol { get; set; }
-
         public MainStickerSettings MainStickerSettings { get; set; }
 
         public Dictionary<string, CompanyInfo> CompanyInfoDictionary { get; set; }
@@ -149,6 +147,10 @@ namespace ProcentosStickersBot.Settings
     {
         public string Name { get; set; }
 
+        public double Rating { get; set; }
+
         public string Emojis { get; set; }
+
+        public string CurrencySymbol { get; set; }
     }
 }

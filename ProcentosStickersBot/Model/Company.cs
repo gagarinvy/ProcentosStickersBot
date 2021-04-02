@@ -21,6 +21,8 @@ namespace ProcentosStickersBot.Model
 
         public string Emojis { get; set; }
 
+        public string CurrencySymbol { get; set; }
+
         public StickerSettings StickerSettings { get; set; }
     }
 }

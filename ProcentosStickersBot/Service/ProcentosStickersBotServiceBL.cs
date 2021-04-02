@@ -87,12 +87,13 @@ namespace ProcentosStickersBot.Service
             _logger.Information("-----------------------------------------------------");
             _logger.Information($"Start sticker pack \"{packKey}\" updating...");
 
-            var tickerList = _stickerPackSettings[packKey].CompanyInfoDictionary.OrderBy(x => x.Value.Name).Select(s => s.Key);
+            var tickerList = _stickerPackSettings[packKey].CompanyInfoDictionary.OrderByDescending(x => x.Value.Rating).ThenBy(x => x.Value.Name).Select(s => s.Key);
 
             var companyDictionary = new Dictionary<string, Company>();
             foreach (var ticker in tickerList)
             {
                 var company = await _companyController.FillCompanyAsync(_stickerPackSettings[packKey].ApiKey, ticker);
+                company.CurrencySymbol = _stickerPackSettings[packKey].CompanyInfoDictionary[ticker].CurrencySymbol;
                 company.Emojis = _stickerPackSettings[packKey].CompanyInfoDictionary[ticker].Emojis;
                 company.Name = _stickerPackSettings[packKey].CompanyInfoDictionary[ticker].Name;
                 companyDictionary.Add(ticker, company);
@@ -124,7 +125,7 @@ namespace ProcentosStickersBot.Service
                 var template =
                     (await File.ReadAllTextAsync(_templateStickerSettings.TemplateSvgPath))
                     .Replace("[IndexName]", packKey)
-                    .Replace("[CurrencySymbol]", _stickerPackSettings[packKey].CurrencySymbol)
+                    .Replace("[CurrencySymbol]", company.CurrencySymbol)
                     .Replace("[Date]", company.StickerSettings.DateLabel)
                     .Replace("[Time]", company.StickerSettings.TimeLabel)
                     .Replace("[Percent]", company.PercentChangeForYear)
@@ -139,7 +140,9 @@ namespace ProcentosStickersBot.Service
                     .Replace("[MiddleDateLabel]", company.StickerSettings.MiddleDateLabel)
                     .Replace("[EndDateLabel]", company.StickerSettings.EndDateLabel)
                     .Replace("[Width]", company.StickerSettings.ChartWidth)
-                    .Replace("[TranslateByX]", company.StickerSettings.ChartTranslateByX);
+                    .Replace("[TranslateByX]", company.StickerSettings.ChartTranslateByX)
+                    .Replace("[PercentWidth1]", company.StickerSettings.PercentWidth1)
+                    .Replace("[PercentWidth2]", company.StickerSettings.PercentWidth2);
                 await File.WriteAllTextAsync(_templateStickerSettings.ReadySvgPath, template);
 
                 // Open sticker svg by chrome driver, take screenshot and save sticker png.
