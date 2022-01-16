@@ -83,31 +83,27 @@ namespace ProcentosStickersBot
                 startMinuteTime = now.Minute + 1;
             }
 
-            ProcentosScheduler.IntervalInMinutes(startHourTime,
-                startMinuteTime,
-                appSettings.ScheduleSettings.TimePeriod,
-                async () =>
+            async void Task()
+            {
+                try
                 {
-                    try
-                    {
-                        var packInfoDict = appSettings.StickerPackSettings.ToDictionary(k => k.Key,
-                            v => GetRandomStringListFromArray(v.Value.CompanyInfoDictionary.Select(s => s.Key).ToList(), _randomTickerListLength));
-                        
-                        await RunStickerPacksAsync(packInfoDict, appSettings.ScheduleSettings);
-                    }
-                    catch (Exception ex)
-                    {
-                        foreach (var chatId in appSettings.TelegramBotSettings.ChatIdList)
-                        {
-                            await stickerController.BotClient
-                                .SendTextMessageAsync(chatId, $"Что-то пошло не так :( Текст ошибки: {ex}")
-                                .ConfigureAwait(false);
-                        }
+                    var packInfoDict = appSettings.StickerPackSettings.ToDictionary(k => k.Key, v => GetRandomStringListFromArray(v.Value.CompanyInfoDictionary.Select(s => s.Key).ToList(), _randomTickerListLength));
 
-                        _logger.Error(ex, "Exception during run sticker pack");
+                    await RunStickerPacksAsync(packInfoDict, appSettings.ScheduleSettings);
+                }
+                catch (Exception ex)
+                {
+                    foreach (var chatId in appSettings.TelegramBotSettings.ChatIdList)
+                    {
+                        await stickerController.BotClient.SendTextMessageAsync(chatId, $"Что-то пошло не так :( Текст ошибки: {ex}")
+                            .ConfigureAwait(false);
                     }
 
-                });
+                    _logger.Error(ex, "Exception during run sticker pack");
+                }
+            }
+
+            ProcentosScheduler.IntervalInMinutes(startHourTime, startMinuteTime, appSettings.ScheduleSettings.TimePeriod, Task);
         }
 
         private async Task RunStickerPacksAsync(Dictionary<string, List<string>> packInfoDict, ScheduleSettings settings)
