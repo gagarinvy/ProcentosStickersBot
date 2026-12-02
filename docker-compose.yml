@@ -1,10 +1,11 @@
-version: '3.4'
-
 services:
-  procentosstickerbot:
-    image: procentosstickerbot
+  procentosstickersbot:
+    image: procentosstickersbot
     build:
-      context: ./ProcentosStickersBot
-      dockerfile: Dockerfile
-    volumes:
-      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
+      context: .
+      dockerfile: src/Apps/ProcentosStickersBot.Worker/Dockerfile
+    restart: unless-stopped
+    # Секреты: TelegramBot__Token, TelegramBot__OwnerUserId, TelegramBot__ChatIds__0,
+    # StickerPacks__<пак>__MainStickerId, при необходимости TelegramProxy__*
+    env_file:
+      - .env

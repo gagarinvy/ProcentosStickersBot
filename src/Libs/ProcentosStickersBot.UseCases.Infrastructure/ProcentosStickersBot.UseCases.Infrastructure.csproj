@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ProcentosStickersBot.UseCases\ProcentosStickersBot.UseCases.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" />
+        <PackageReference Include="Polly.Core" />
+        <PackageReference Include="ScottPlot" />
+        <PackageReference Include="Selenium.WebDriver" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="Telegram.Bot" />
+    </ItemGroup>
+
+</Project>
