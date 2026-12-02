@@ -1,6 +1,5 @@
-namespace ProcentosStickersBot.UseCases.Infrastructure.Svg;
+namespace ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 
-using ProcentosStickersBot.UseCases.Infrastructure.Browser;
 using ProcentosStickersBot.UseCases.Infrastructure.Charts;
 using ProcentosStickersBot.UseCases.Ports;
 
@@ -9,11 +8,11 @@ public static class SvgRenderStickerFactory
     public static IRenderSticker Create(
         ScottPlotDrawChart chart,
         SvgStickerTemplate template,
-        SeleniumRenderSvg browser)
+        SkiaRenderSvg renderSvg)
     {
         return new SvgRenderSticker(
             chart: chart,
             template: template,
-            browser: browser);
+            renderSvg: renderSvg);
     }
 }

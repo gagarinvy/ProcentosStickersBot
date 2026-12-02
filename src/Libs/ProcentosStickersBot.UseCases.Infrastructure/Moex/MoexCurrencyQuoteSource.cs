@@ -65,7 +65,7 @@ public sealed class MoexCurrencyQuoteSource : IQuoteSource
             throw new ArgumentException($"Currency pair {ticker} should be two currency codes, like USDRUB", nameof(ticker));
         }
 
-        var rates = await MoexIss.GetRowsAsync(
+        var rates = await MoexIss.GetRowsAsync<IndicativeRate>(
             client: this.client,
             path: $"statistics/engines/futures/markets/indicativerates/securities/{ticker[..CurrencyCodeLength]}/{ticker[CurrencyCodeLength..]}.json"
                 + $"?iss.only=securities,securities.cursor&securities.columns=tradedate,tradetime,rate&from={MoexIss.Format(from)}&till={MoexIss.Format(till)}",
@@ -73,7 +73,12 @@ public sealed class MoexCurrencyQuoteSource : IQuoteSource
             cancellationToken: cancellationToken);
 
         return [.. rates.Select(rate => new PricePoint(
-            Moment: this.timeZone.ParseLocalTime($"{rate[0].GetString()} {rate[1].GetString()}"),
-            Price: rate[2].GetDouble()))];
+            Moment: this.timeZone.StartOfDay(rate.TradeDate) + rate.TradeTime.ToTimeSpan(),
+            Price: rate.Rate))];
     }
+
+    private sealed record IndicativeRate(
+        DateOnly TradeDate,
+        TimeOnly TradeTime,
+        double Rate);
 }

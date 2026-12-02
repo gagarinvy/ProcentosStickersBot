@@ -1,4 +1,4 @@
-namespace ProcentosStickersBot.UseCases.Infrastructure.Svg;
+namespace ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 
 using System.Globalization;
 
@@ -10,7 +10,7 @@ public static class SvgStickerTemplateFactory
     {
         var path = Path.GetFullPath(templateSvgPath, AppContext.BaseDirectory);
 
-        // Готовый svg пишется во временный каталог, поэтому картинки шаблона подключаются по абсолютному пути
+        // Svg рисуется из строки без базового адреса, поэтому картинки шаблона подключаются по абсолютному пути
         return new SvgStickerTemplate(
             template: File.ReadAllText(path),
             assetsUri: new Uri(Path.GetDirectoryName(path).FailIfNull()).AbsoluteUri,

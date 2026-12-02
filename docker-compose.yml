@@ -1,6 +1,7 @@
 services:
   procentosstickersbot:
-    image: procentosstickersbot
+    # Образ публикует GitHub Actions из master; локально docker compose up --build соберёт его из исходников
+    image: ghcr.io/gagarinvy/procentosstickersbot:latest
     build:
       context: .
       dockerfile: src/Apps/ProcentosStickersBot.Worker/Dockerfile

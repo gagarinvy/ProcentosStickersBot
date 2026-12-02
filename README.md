@@ -14,7 +14,7 @@ Telegram-бот с динамическими стикерпаками: стик
 |---|---|
 | `ProcentosStickersBot.Domain` | Модели, расписание биржи и интерфейсы юз-кейсов |
 | `ProcentosStickersBot.UseCases` | Юз-кейсы и порты (котировки, рендер стикера, наборы стикеров, чат) |
-| `ProcentosStickersBot.UseCases.Infrastructure` | Адаптеры: котировки Мосбиржи, Binance и Alpaca, ScottPlot, Selenium + SkiaSharp, Telegram; фабрики |
+| `ProcentosStickersBot.UseCases.Infrastructure` | Адаптеры: котировки Мосбиржи, Binance и Alpaca, ScottPlot, Svg.Skia, Telegram; фабрики |
 | `ProcentosStickersBot.Worker` | Хост: `Configuration.cs`, `CompositionRoot.cs`, фоновые сервисы, шаблон и картинки стикеров |
 
 Граф зависимостей собирается явно в `CompositionRoot.cs` через статические фабрики с
@@ -34,10 +34,8 @@ Sorry.Analyzers и др.) ломают сборку, поэтому зелёна
 
 ## Запуск
 
-Нужен установленный Google Chrome: стикер рисуется из `StickerPack/template.svg`
-скриншотом браузера. Chromedriver подберёт Selenium Manager, либо укажите каталог с ним
-в `Browser:DriverDirectory`. Шрифты Montserrat из `StickerPack/Fonts` должны быть
-установлены в системе.
+Стикер рисуется из `StickerPack/template.svg` библиотекой Svg.Skia, шрифты Montserrat берутся
+из `StickerPack/Fonts`: ни браузер, ни шрифты в системе не нужны.
 
 Секреты — в `src/Apps/ProcentosStickersBot.Worker/appsettings.Development.json` (он в `.gitignore`
 и `.dockerignore`, подхватывается при запуске в Development), в user secrets или в переменных окружения:
@@ -64,4 +62,13 @@ dotnet run --project Apps/ProcentosStickersBot.Worker
 docker compose up --build
 ```
 
-Образ — `linux/amd64`: Google Chrome под другие архитектуры не выпускается.
+GitHub Actions собирает образ на каждый PR и публикует его из `master` в
+`ghcr.io/gagarinvy/procentosstickersbot` с тегами `latest` и `sha-<коммит>`. Репозиторий приватный,
+поэтому на сервере нужен вход в реестр с личным токеном GitHub с правом `read:packages`.
+Рядом с `docker-compose.yml` и `.env` на сервере:
+
+```bash
+echo "<токен>" | docker login ghcr.io -u gagarinvy --password-stdin
+docker compose pull
+docker compose up -d
+```

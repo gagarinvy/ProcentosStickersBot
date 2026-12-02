@@ -68,7 +68,7 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         StickerPack pack,
         CancellationToken cancellationToken)
     {
-        // Котировки собираются и стикеры рисуются до изменения набора: если биржа или браузер подведут, набор останется прежним
+        // Котировки собираются и стикеры рисуются до изменения набора: если подведёт биржа или отрисовка, набор останется прежним
         var cards = await this.LoadCardsAsync(
             pack: pack,
             cancellationToken: cancellationToken);

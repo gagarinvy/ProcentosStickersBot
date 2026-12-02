@@ -2,15 +2,13 @@ namespace ProcentosStickersBot.Worker;
 
 using ProcentosStickersBot.UseCases.Infrastructure.Http;
 using ProcentosStickersBot.UseCases.Infrastructure.Messenger;
-using ProcentosStickersBot.UseCases.Infrastructure.Svg;
+using ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 
 public sealed class Configuration
 {
     public TelegramBotConfiguration TelegramBot { get; set; } = new();
 
     public TelegramProxyConfiguration TelegramProxy { get; set; } = new();
-
-    public BrowserConfiguration Browser { get; set; } = new();
 
     public ScheduleConfiguration Schedule { get; set; } = new();
 
@@ -34,14 +32,6 @@ public sealed class TelegramBotConfiguration
 
     // Чаты, куда уходят сообщения об ошибках
     public List<string> ChatIds { get; set; } = [];
-}
-
-public sealed class BrowserConfiguration
-{
-    // Каталог с chromedriver; пустой -- драйвер найдёт Selenium Manager
-    public string DriverDirectory { get; set; } = string.Empty;
-
-    public List<string> Arguments { get; set; } = [];
 }
 
 public sealed class ScheduleConfiguration

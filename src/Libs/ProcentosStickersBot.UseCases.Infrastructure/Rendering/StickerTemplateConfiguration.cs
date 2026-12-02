@@ -1,8 +1,10 @@
-namespace ProcentosStickersBot.UseCases.Infrastructure.Svg;
+namespace ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 
 public sealed class StickerTemplateConfiguration
 {
     public string SvgPath { get; set; } = "StickerPack/template.svg";
+
+    public string FontsPath { get; set; } = "StickerPack/Fonts";
 
     // Культура подписей дат на стикере
     public string Culture { get; set; } = "ru-RU";

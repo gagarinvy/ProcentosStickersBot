@@ -1,7 +1,5 @@
 namespace ProcentosStickersBot.UseCases.Infrastructure.Binance;
 
-using System.Globalization;
-using System.Text.Json;
 using ProcentosStickersBot.Domain;
 using ProcentosStickersBot.UseCases.Infrastructure.Http;
 using ProcentosStickersBot.UseCases.Ports;
@@ -10,6 +8,8 @@ using ProcentosStickersBot.UseCases.Ports;
 public sealed class BinanceQuoteSource : IQuoteSource
 {
     private const string TickerSuffix = "-USD";
+    private const int OpenTimeIndex = 0;
+    private const int CloseIndex = 4;
 
     // Binance отдаёт до 1000 свечей за запрос: дневных свечей за год меньше
     private const int MaxKlines = 1000;
@@ -31,7 +31,7 @@ public sealed class BinanceQuoteSource : IQuoteSource
         DateOnly day,
         CancellationToken cancellationToken)
     {
-        var klines = await this.client.GetFromJsonOrThrowAsync<JsonElement[][]>(
+        var klines = await this.client.GetFromJsonOrThrowAsync<double[][]>(
             path: $"klines?symbol={ToSymbol(ticker)}&interval=1m&limit=1",
             cancellationToken: cancellationToken);
 
@@ -47,7 +47,7 @@ public sealed class BinanceQuoteSource : IQuoteSource
         var start = this.timeZone.StartOfDay(from).ToUnixTimeMilliseconds();
         var end = this.timeZone.StartOfDay(till.AddDays(1)).ToUnixTimeMilliseconds() - 1;
 
-        var klines = await this.client.GetFromJsonOrThrowAsync<JsonElement[][]>(
+        var klines = await this.client.GetFromJsonOrThrowAsync<double[][]>(
             path: $"klines?symbol={ToSymbol(ticker)}&interval=1d&startTime={start}&endTime={end}&limit={MaxKlines}",
             cancellationToken: cancellationToken);
 
@@ -65,12 +65,13 @@ public sealed class BinanceQuoteSource : IQuoteSource
         return $"{ticker[..^TickerSuffix.Length]}USDT";
     }
 
-    // Свеча: [время открытия в мс, open, high, low, close, ...]; цены приходят строками
+    // Свеча -- массив [время открытия в мс, open, high, low, close, ...]; цены приходят строками,
+    // и JsonSerializerOptions.Web читает их как числа
     private PricePoint ToPricePoint(
-        JsonElement[] kline)
+        double[] kline)
     {
         return new PricePoint(
-            Moment: TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(kline[0].GetInt64()), this.timeZone),
-            Price: double.Parse(kline[4].GetString().FailIfNull(), CultureInfo.InvariantCulture));
+            Moment: TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds((long)kline[OpenTimeIndex]), this.timeZone),
+            Price: kline[CloseIndex]);
     }
 }

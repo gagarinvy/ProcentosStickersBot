@@ -1,38 +1,40 @@
 namespace ProcentosStickersBot.UseCases.Infrastructure.Moex;
 
+using System.Globalization;
 using System.Text.Json;
 using ProcentosStickersBot.UseCases.Infrastructure.Http;
 
-// ISS отдаёт таблицы колонками и строками; порядок колонок задаёт параметр <таблица>.columns в запросе
+// Ответ ISS в формате iss.json=extended: [{charsetinfo}, {"<таблица>": [строки], "<таблица>.cursor": [курсор]}]
 internal static class MoexIss
 {
-    public static async Task<IReadOnlyList<JsonElement[]>> GetRowsAsync(
+    public static async Task<IReadOnlyList<TRow>> GetRowsAsync<TRow>(
         HttpClient client,
         string path,
         string table,
         CancellationToken cancellationToken)
     {
-        var rows = new List<JsonElement[]>();
+        var rows = new List<TRow>();
         var start = 0;
 
         while (true)
         {
-            var response = await client.GetFromJsonOrThrowAsync<Dictionary<string, Table>>(
-                path: $"{path}&iss.meta=off&start={start}",
+            var blocks = await client.GetFromJsonOrThrowAsync<Dictionary<string, JsonElement>[]>(
+                path: $"{path}&iss.json=extended&iss.meta=off&start={start}",
                 cancellationToken: cancellationToken);
 
-            rows.AddRange(response[table].Data);
+            var tables = blocks[^1];
+            rows.AddRange(tables[table].Deserialize<TRow[]>(JsonSerializerOptions.Web).FailIfNull());
 
             // Длинные выборки идут страницами: курсор хранит начало страницы, число строк всего и размер страницы
-            if (!response.TryGetValue($"{table}.cursor", out var cursor))
+            if (!tables.TryGetValue($"{table}.cursor", out var cursors))
             {
                 return rows;
             }
 
-            var position = cursor.Data[0];
-            start = position[0].GetInt32() + position[2].GetInt32();
+            var cursor = cursors.Deserialize<Cursor[]>(JsonSerializerOptions.Web).FailIfNull()[0];
+            start = cursor.Index + cursor.PageSize;
 
-            if (start >= position[1].GetInt32())
+            if (start >= cursor.Total)
             {
                 return rows;
             }
@@ -42,9 +44,11 @@ internal static class MoexIss
     public static string Format(
         DateOnly day)
     {
-        return day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
-    private sealed record Table(
-        JsonElement[][] Data);
+    private sealed record Cursor(
+        int Index,
+        int Total,
+        int PageSize);
 }

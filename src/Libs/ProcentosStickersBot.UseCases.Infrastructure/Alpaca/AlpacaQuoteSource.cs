@@ -34,7 +34,8 @@ public sealed class AlpacaQuoteSource : IQuoteSource
             Price: response.Trade.P);
     }
 
-    // История по всем биржам (SIP) бесплатна, если конец периода старше 15 минут: он приходится на начало дня после till
+    // История по всем биржам (SIP) бесплатна, если конец периода старше 15 минут: он приходится на начало дня после till.
+    // Цены пересчитаны на сплиты, чтобы график и изменение за год сравнивали одинаковые акции
     public async Task<IReadOnlyList<PricePoint>> GetHistoryAsync(
         string ticker,
         DateOnly from,
@@ -48,7 +49,7 @@ public sealed class AlpacaQuoteSource : IQuoteSource
         do
         {
             var response = await this.client.GetFromJsonOrThrowAsync<BarsResponse>(
-                path: $"stocks/bars?symbols={symbol}&timeframe=1Day&feed=sip&limit=10000"
+                path: $"stocks/bars?symbols={symbol}&timeframe=1Day&feed=sip&adjustment=split&limit=10000"
                     + $"&start={from:yyyy-MM-dd}&end={till.AddDays(1):yyyy-MM-dd}&page_token={pageToken}",
                 cancellationToken: cancellationToken);
 

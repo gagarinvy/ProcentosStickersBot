@@ -3,6 +3,7 @@
         <File Path="../.dockerignore" />
         <File Path="../.editorconfig" />
         <File Path="../.github/workflows/build.yml" />
+        <File Path="../.github/workflows/docker.yml" />
         <File Path="../docker-compose.yml" />
         <File Path="../nuget.config" />
         <File Path="../README.md" />

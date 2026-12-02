@@ -1,24 +1,23 @@
-namespace ProcentosStickersBot.UseCases.Infrastructure.Svg;
+namespace ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 
-using ProcentosStickersBot.UseCases.Infrastructure.Browser;
 using ProcentosStickersBot.UseCases.Infrastructure.Charts;
 using ProcentosStickersBot.UseCases.Ports;
 
-// Стикер -- svg-шаблон с графиком внутри, в png его переводит браузер
+// Стикер -- svg-шаблон с графиком внутри, в png его переводит Svg.Skia
 public sealed class SvgRenderSticker : IRenderSticker
 {
     private readonly ScottPlotDrawChart chart;
     private readonly SvgStickerTemplate template;
-    private readonly SeleniumRenderSvg browser;
+    private readonly SkiaRenderSvg renderSvg;
 
     public SvgRenderSticker(
         ScottPlotDrawChart chart,
         SvgStickerTemplate template,
-        SeleniumRenderSvg browser)
+        SkiaRenderSvg renderSvg)
     {
         this.chart = chart;
         this.template = template;
-        this.browser = browser;
+        this.renderSvg = renderSvg;
     }
 
     public byte[] Execute(
@@ -30,6 +29,6 @@ public sealed class SvgRenderSticker : IRenderSticker
             card: card,
             chartPng: this.chart.Execute(card.History, card.Trend));
 
-        return this.browser.Execute(svg);
+        return this.renderSvg.Execute(svg);
     }
 }

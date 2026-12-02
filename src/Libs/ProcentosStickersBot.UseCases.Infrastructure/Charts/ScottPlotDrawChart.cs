@@ -10,9 +10,9 @@ public sealed class ScottPlotDrawChart
     public const double HorizontalPadding = 0.01;
     public const double VerticalPadding = 0.04;
 
-    // Пропорции близки к прямоугольнику графика в template.svg, поэтому линия почти не искажается при растяжении
-    private const int ImageWidth = 900;
-    private const int ImageHeight = 360;
+    // Картинка примерно в размере прямоугольника графика на стикере: при сильном сжатии Svg.Skia теряет тонкую линию
+    private const int ImageWidth = 450;
+    private const int ImageHeight = 180;
 
     private static readonly Color Green = new(55, 125, 42);
     private static readonly Color Red = new(200, 51, 27);
@@ -30,8 +30,8 @@ public sealed class ScottPlotDrawChart
             xs: xs,
             ys: ys,
             color: trend == Trend.Falling ? Red : Green);
-        scatter.LineWidth = 4;
-        scatter.MarkerSize = 5;
+        scatter.LineWidth = 2;
+        scatter.MarkerSize = 2.4f;
 
         plot.Layout.Frameless();
         plot.HideGrid();

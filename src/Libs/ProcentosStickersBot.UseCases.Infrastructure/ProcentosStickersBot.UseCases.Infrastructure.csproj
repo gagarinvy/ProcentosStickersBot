@@ -15,8 +15,8 @@
     <ItemGroup>
         <PackageReference Include="Polly.Core" />
         <PackageReference Include="ScottPlot" />
-        <PackageReference Include="Selenium.WebDriver" />
         <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="Svg.Skia" />
         <PackageReference Include="Telegram.Bot" />
     </ItemGroup>
 

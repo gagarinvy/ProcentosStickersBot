@@ -2,16 +2,14 @@ namespace ProcentosStickersBot.Worker;
 
 using System.Globalization;
 using ProcentosStickersBot.Domain;
-using ProcentosStickersBot.Domain.UseCases;
 using ProcentosStickersBot.UseCases;
 using ProcentosStickersBot.UseCases.Infrastructure;
 using ProcentosStickersBot.UseCases.Infrastructure.Alpaca;
 using ProcentosStickersBot.UseCases.Infrastructure.Binance;
-using ProcentosStickersBot.UseCases.Infrastructure.Browser;
 using ProcentosStickersBot.UseCases.Infrastructure.Charts;
 using ProcentosStickersBot.UseCases.Infrastructure.Messenger;
 using ProcentosStickersBot.UseCases.Infrastructure.Moex;
-using ProcentosStickersBot.UseCases.Infrastructure.Svg;
+using ProcentosStickersBot.UseCases.Infrastructure.Rendering;
 using ProcentosStickersBot.UseCases.Ports;
 using Serilog;
 
@@ -49,13 +47,7 @@ internal static class CompositionRoot
             timeZone: timeProvider.LocalTimeZone,
             logger: logger);
 
-        // Браузер регистрируется отдельно, чтобы контейнер закрыл его при остановке
-        services.AddSingleton(_ => SeleniumRenderSvgFactory.Create(
-            driverDirectory: configuration.Browser.DriverDirectory,
-            arguments: configuration.Browser.Arguments,
-            frame: configuration.StickerTemplate));
-
-        services.AddSingleton(sp => RefreshStickerPacksFactory.Create(
+        var refreshStickerPacks = RefreshStickerPacksFactory.Create(
             packs: packs,
             quoteSources: quoteSources,
             renderSticker: SvgRenderStickerFactory.Create(
@@ -63,20 +55,22 @@ internal static class CompositionRoot
                 template: SvgStickerTemplateFactory.Create(
                     templateSvgPath: configuration.StickerTemplate.SvgPath,
                     culture: CultureInfo.GetCultureInfo(configuration.StickerTemplate.Culture)),
-                browser: sp.GetRequiredService<SeleniumRenderSvg>()),
+                renderSvg: SkiaRenderSvgFactory.Create(
+                    fontsPath: configuration.StickerTemplate.FontsPath,
+                    frame: configuration.StickerTemplate)),
             stickerSets: TelegramStickerSetsFactory.Create(
                 client: botClient,
                 identity: botIdentity,
                 ownerUserId: configuration.TelegramBot.OwnerUserId),
             timeProvider: timeProvider,
-            logger: logger.ForContext<RefreshStickerPacks>()));
+            logger: logger.ForContext<RefreshStickerPacks>());
 
-        services.AddHostedService(sp => new StickerPacksWorker(
-            refreshStickerPacks: sp.GetRequiredService<IRefreshStickerPacks>(),
+        services.AddHostedService(_ => new StickerPacksWorker(
+            refreshStickerPacks: refreshStickerPacks,
             refreshTradingStickerPacks: RefreshTradingStickerPacksFactory.Create(
                 packs: packs,
                 quoteSources: quoteSources,
-                refreshStickerPacks: sp.GetRequiredService<IRefreshStickerPacks>(),
+                refreshStickerPacks: refreshStickerPacks,
                 schedule: schedule,
                 timeProvider: timeProvider),
             reportFailure: ReportFailureFactory.Create(
@@ -87,7 +81,7 @@ internal static class CompositionRoot
             timeProvider: timeProvider,
             logger: logger.ForContext<StickerPacksWorker>()));
 
-        services.AddHostedService(sp => new TelegramUpdatesWorker(
+        services.AddHostedService(_ => new TelegramUpdatesWorker(
             client: botClient,
             answerMessage: AnswerMessageFactory.Create(
                 packs: packs,
