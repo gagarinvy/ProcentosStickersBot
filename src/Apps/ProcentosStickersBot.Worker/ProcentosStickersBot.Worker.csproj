@@ -12,10 +12,19 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Serilog.Extensions.Hosting" />
+        <PackageReference Include="Serilog.Settings.Configuration" />
+        <PackageReference Include="Serilog.Sinks.Console" />
+        <PackageReference Include="Serilog.Formatting.Compact" />
     </ItemGroup>
 
     <ItemGroup>
         <Content Include="StickerPack\**" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <!-- На macOS TLS по умолчанию идёт через SecureTransport, а тот не разбирает сертификат iss.moex.com; на Linux не действует -->
+    <ItemGroup>
+        <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
     </ItemGroup>
 
 </Project>

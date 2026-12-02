@@ -1,10 +1,10 @@
 namespace ProcentosStickersBot.UseCases.Infrastructure.Http;
 
 using System.Net;
-using Microsoft.Extensions.Logging;
 using Polly;
 using Polly.Retry;
 using Polly.Timeout;
+using Serilog;
 
 public static class ResiliencePipelineFactory
 {
@@ -26,7 +26,7 @@ public static class ResiliencePipelineFactory
                     .HandleResult(response => (int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests),
                 OnRetry = args =>
                 {
-                    logger.LogWarning(
+                    logger.Warning(
                         args.Outcome.Exception,
                         "Attempt {Attempt} failed with {StatusCode}, retry in {Delay}",
                         args.AttemptNumber + 1,

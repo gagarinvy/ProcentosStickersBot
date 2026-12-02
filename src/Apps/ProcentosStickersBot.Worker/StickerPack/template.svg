@@ -112,8 +112,8 @@
 	<clipPath id="clip-grid">
       <rect class="cls-1" width="447" height="166"/>
     </clipPath>
-    <pattern id="Pattern" preserveAspectRatio="none" width="100%" height="100%" viewBox="0 0 873 428">
-      <image width="873" height="428" xlink:href="[ChartUri]"/>
+    <pattern id="Pattern" preserveAspectRatio="none" width="100%" height="100%" viewBox="0 0 900 360">
+      <image width="900" height="360" xlink:href="[ChartUri]"/>
     </pattern>
     <pattern id="Pattern-2" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" viewBox="0 0 544 86">
       <image width="544" height="86" xlink:href="[AssetsUri]/procentos.png"/>
@@ -155,7 +155,6 @@
         <text id="ChangeByYear" class="cls-9" transform="translate([PercentWidth2] 293)"><tspan x="0" y="23">Изменение за год:</tspan></text>
       </g>
       <text id="DateTime" class="cls-4" transform="translate(1197.001 520)"><tspan x="0" y="17" xml:space="preserve">﻿Цена на [Date] | [Time] (GMT+3)    </tspan></text>
-      <rect id="Chart" class="cls-17" width="[Width]" height="166" transform="translate([TranslateByX] 323)"/>
       <rect id="Logo" class="cls-5" width="127.765" height="20" transform="translate(1199 495)"/>
       <text id="CurrentPrice" class="cls-10" transform="translate(1349 219)"><tspan x="0" y="41">[CurrentPrice] [CurrencySymbol]</tspan></text>
       <g id="StickerInfo" transform="translate(1349 141)">
@@ -167,6 +166,7 @@
 	<text id="MaxPrice" class="cls-14" transform="translate(31 242)"><tspan x="0" y="0">[MaxPrice]</tspan></text>
     <text id="MiddlePrice" class="cls-14" transform="translate(31 317)"><tspan x="0" y="0">[MiddlePrice]</tspan></text>
     <text id="MinPrice" class="cls-14" transform="translate(31 393)"><tspan x="0" y="0">[MinPrice]</tspan></text>
+    <rect id="Chart" class="cls-17" x="[ChartX]" y="[ChartY]" width="[ChartWidth]" height="[ChartHeight]"/>
 	<line id="DateLine1" class="cls-19" y2="8" transform="translate(458.3 394)"/>
     <line id="DateLine2" class="cls-19" y2="8" transform="translate(278.281 394)"/>
 	<text id="DateLabel1" class="cls-18" transform="translate(257 416.5)"><tspan x="0" y="0">[MiddleDateLabel]</tspan></text>

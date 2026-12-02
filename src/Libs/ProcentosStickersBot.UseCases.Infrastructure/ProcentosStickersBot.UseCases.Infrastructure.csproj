@@ -9,7 +9,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Newtonsoft.Json" />
+        <EmbeddedResource Include="Moex\russian_trusted_root_ca.pem" LogicalName="russian_trusted_root_ca.pem" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Polly.Core" />
         <PackageReference Include="ScottPlot" />
         <PackageReference Include="Selenium.WebDriver" />

@@ -1,6 +1,7 @@
 namespace ProcentosStickersBot.Worker;
 
 using ProcentosStickersBot.Domain.UseCases;
+using Serilog;
 using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
@@ -12,12 +13,12 @@ internal sealed class TelegramUpdatesWorker : BackgroundService
 
     private readonly ITelegramBotClient client;
     private readonly IAnswerMessage answerMessage;
-    private readonly ILogger<TelegramUpdatesWorker> logger;
+    private readonly ILogger logger;
 
     public TelegramUpdatesWorker(
         ITelegramBotClient client,
         IAnswerMessage answerMessage,
-        ILogger<TelegramUpdatesWorker> logger)
+        ILogger logger)
     {
         this.client = client;
         this.answerMessage = answerMessage;
@@ -53,7 +54,7 @@ internal sealed class TelegramUpdatesWorker : BackgroundService
         Exception exception,
         CancellationToken cancellationToken)
     {
-        this.logger.LogError(exception, "Telegram update handling failed");
+        this.logger.Error(exception, "Telegram update handling failed");
 
         // Telegram.Bot повторяет getUpdates сразу после ошибки: без паузы недоступный Telegram даст горячий цикл и поток ошибок в лог
         await Task.Delay(ErrorDelay, cancellationToken);

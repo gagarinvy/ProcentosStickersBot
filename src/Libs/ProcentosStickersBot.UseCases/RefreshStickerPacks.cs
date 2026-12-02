@@ -1,9 +1,9 @@
 namespace ProcentosStickersBot.UseCases;
 
-using Microsoft.Extensions.Logging;
 using ProcentosStickersBot.Domain;
 using ProcentosStickersBot.Domain.UseCases;
 using ProcentosStickersBot.UseCases.Ports;
+using Serilog;
 
 public sealed class RefreshStickerPacks : IRefreshStickerPacks
 {
@@ -15,7 +15,7 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
     private readonly IRenderSticker renderSticker;
     private readonly IStickerSets stickerSets;
     private readonly TimeProvider timeProvider;
-    private readonly ILogger<RefreshStickerPacks> logger;
+    private readonly ILogger logger;
 
     public RefreshStickerPacks(
         IReadOnlyDictionary<string, StickerPack> packs,
@@ -23,7 +23,7 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         IRenderSticker renderSticker,
         IStickerSets stickerSets,
         TimeProvider timeProvider,
-        ILogger<RefreshStickerPacks> logger)
+        ILogger logger)
     {
         this.packs = packs;
         this.quoteSources = quoteSources;
@@ -68,18 +68,18 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         StickerPack pack,
         CancellationToken cancellationToken)
     {
-        // Котировки собираются до удаления стикеров: если биржа не ответит, старые стикеры останутся в наборе
+        // Котировки собираются и стикеры рисуются до изменения набора: если биржа или браузер подведут, набор останется прежним
         var cards = await this.LoadCardsAsync(
             pack: pack,
             cancellationToken: cancellationToken);
 
-        await this.ClearAsync(
-            pack: pack,
-            cancellationToken: cancellationToken);
+        var stickers = cards
+            .Select(card => (Card: card, Png: this.renderSticker.Execute(pack.Key, card)))
+            .ToList();
 
         await this.UploadAsync(
             pack: pack,
-            cards: cards,
+            stickers: stickers,
             cancellationToken: cancellationToken);
     }
 
@@ -87,7 +87,6 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         StickerPack pack,
         CancellationToken cancellationToken)
     {
-        var quoteSource = this.quoteSources[pack.QuoteSourceKey];
         var companies = pack.Companies
             .OrderByDescending(company => company.Rating)
             .ThenBy(company => company.Name, StringComparer.Ordinal);
@@ -95,6 +94,7 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         var cards = new List<StickerCard>();
         foreach (var company in companies)
         {
+            var quoteSource = this.quoteSources[company.QuoteSourceKey];
             var latest = await quoteSource.GetLatestAsync(
                 ticker: company.Ticker,
                 day: this.timeProvider.GetLocalNow().ToDateOnly(),
@@ -111,7 +111,7 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
                 company: company,
                 history: [.. history, latest]));
 
-            this.logger.LogInformation(
+            this.logger.Information(
                 "Quotes of {Ticker} for sticker pack {Pack} are loaded",
                 company.Ticker,
                 pack.Key);
@@ -120,37 +120,46 @@ public sealed class RefreshStickerPacks : IRefreshStickerPacks
         return cards;
     }
 
-    private async Task ClearAsync(
+    // Стикеры заменяются на своих местах, поэтому набор не пустеет на время обновления
+    private async Task UploadAsync(
         StickerPack pack,
+        IReadOnlyList<(StickerCard Card, byte[] Png)> stickers,
         CancellationToken cancellationToken)
     {
         var stickerIds = await this.stickerSets.GetStickerIdsAsync(pack.SetName, cancellationToken);
+        var replaceableIds = stickerIds.Skip(PinnedStickerCount).ToList();
 
-        foreach (var stickerId in stickerIds.Skip(PinnedStickerCount))
+        for (var index = 0; index < stickers.Count; index++)
         {
-            await this.stickerSets.DeleteStickerAsync(stickerId, cancellationToken);
-        }
+            var (card, png) = stickers[index];
+            if (index < replaceableIds.Count)
+            {
+                await this.stickerSets.ReplaceStickerAsync(
+                    setName: pack.SetName,
+                    stickerId: replaceableIds[index],
+                    png: png,
+                    emoji: card.Company.Emoji,
+                    cancellationToken: cancellationToken);
+            }
+            else
+            {
+                await this.stickerSets.AddStickerAsync(
+                    setName: pack.SetName,
+                    png: png,
+                    emoji: card.Company.Emoji,
+                    cancellationToken: cancellationToken);
+            }
 
-        this.logger.LogInformation("Sticker pack {Pack} is cleared", pack.Key);
-    }
-
-    private async Task UploadAsync(
-        StickerPack pack,
-        IReadOnlyList<StickerCard> cards,
-        CancellationToken cancellationToken)
-    {
-        foreach (var card in cards)
-        {
-            await this.stickerSets.AddStickerAsync(
-                setName: pack.SetName,
-                png: this.renderSticker.Execute(pack.Key, card),
-                emoji: card.Company.Emoji,
-                cancellationToken: cancellationToken);
-
-            this.logger.LogInformation(
+            this.logger.Information(
                 "Sticker {Ticker} is uploaded to sticker pack {Pack}",
                 card.Company.Ticker,
                 pack.Key);
+        }
+
+        // Компаний в наборе стало меньше: лишние старые стикеры удаляются
+        foreach (var stickerId in replaceableIds.Skip(stickers.Count))
+        {
+            await this.stickerSets.DeleteStickerAsync(stickerId, cancellationToken);
         }
     }
 }

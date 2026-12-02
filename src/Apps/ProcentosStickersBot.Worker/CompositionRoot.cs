@@ -5,28 +5,34 @@ using ProcentosStickersBot.Domain;
 using ProcentosStickersBot.Domain.UseCases;
 using ProcentosStickersBot.UseCases;
 using ProcentosStickersBot.UseCases.Infrastructure;
+using ProcentosStickersBot.UseCases.Infrastructure.Alpaca;
+using ProcentosStickersBot.UseCases.Infrastructure.Binance;
 using ProcentosStickersBot.UseCases.Infrastructure.Browser;
 using ProcentosStickersBot.UseCases.Infrastructure.Charts;
 using ProcentosStickersBot.UseCases.Infrastructure.Messenger;
-using ProcentosStickersBot.UseCases.Infrastructure.Quotes;
+using ProcentosStickersBot.UseCases.Infrastructure.Moex;
 using ProcentosStickersBot.UseCases.Infrastructure.Svg;
 using ProcentosStickersBot.UseCases.Ports;
+using Serilog;
 
 internal static class CompositionRoot
 {
     public static IServiceCollection AddProcentosStickersBot(
         this IServiceCollection services,
-        Configuration configuration)
+        Configuration configuration,
+        ILogger logger)
     {
         var timeProvider = new ExchangeTimeProvider(TimeZoneInfo.FindSystemTimeZoneById(configuration.Schedule.TimeZone));
 
         var schedule = CreateMarketSchedule(configuration.Schedule);
 
-        var packs = configuration.StickerPacks.ToDictionary(
-            pair => pair.Key,
-            pair => CreateStickerPack(
-                key: pair.Key,
-                configuration: pair.Value));
+        var packs = configuration.StickerPacks
+            .Where(pair => pair.Value.Enabled)
+            .ToDictionary(
+                pair => pair.Key,
+                pair => CreateStickerPack(
+                    key: pair.Key,
+                    configuration: pair.Value));
 
         var botClient = TelegramBotClientFactory.Create(
             botToken: configuration.TelegramBot.Token,
@@ -38,13 +44,10 @@ internal static class CompositionRoot
             client: botClient,
             identity: botIdentity);
 
-        // Источники котировок общие у поиска торговых наборов и обновления: по одному HttpClient на биржу
-        services.AddSingleton<IReadOnlyDictionary<string, IQuoteSource>>(sp => configuration.QuoteSources.ToDictionary(
-            pair => pair.Key,
-            pair => JsonPathQuoteSourceFactory.Create(
-                configuration: pair.Value,
-                timeZone: timeProvider.LocalTimeZone,
-                logger: sp.GetRequiredService<ILogger<JsonPathQuoteSource>>())));
+        var quoteSources = CreateQuoteSources(
+            configuration: configuration,
+            timeZone: timeProvider.LocalTimeZone,
+            logger: logger);
 
         // Браузер регистрируется отдельно, чтобы контейнер закрыл его при остановке
         services.AddSingleton(_ => SeleniumRenderSvgFactory.Create(
@@ -54,7 +57,7 @@ internal static class CompositionRoot
 
         services.AddSingleton(sp => RefreshStickerPacksFactory.Create(
             packs: packs,
-            quoteSources: sp.GetRequiredService<IReadOnlyDictionary<string, IQuoteSource>>(),
+            quoteSources: quoteSources,
             renderSticker: SvgRenderStickerFactory.Create(
                 chart: ScottPlotDrawChartFactory.Create(),
                 template: SvgStickerTemplateFactory.Create(
@@ -64,18 +67,15 @@ internal static class CompositionRoot
             stickerSets: TelegramStickerSetsFactory.Create(
                 client: botClient,
                 identity: botIdentity,
-                ownerUserId: configuration.TelegramBot.OwnerUserId,
-                logger: sp.GetRequiredService<ILogger<TelegramStickerSets>>()),
+                ownerUserId: configuration.TelegramBot.OwnerUserId),
             timeProvider: timeProvider,
-            logger: sp.GetRequiredService<ILogger<RefreshStickerPacks>>()));
+            logger: logger.ForContext<RefreshStickerPacks>()));
 
         services.AddHostedService(sp => new StickerPacksWorker(
             refreshStickerPacks: sp.GetRequiredService<IRefreshStickerPacks>(),
             refreshTradingStickerPacks: RefreshTradingStickerPacksFactory.Create(
-                findTradingStickerPacks: FindTradingStickerPacksFactory.Create(
-                    packs: packs,
-                    quoteSources: sp.GetRequiredService<IReadOnlyDictionary<string, IQuoteSource>>(),
-                    timeProvider: timeProvider),
+                packs: packs,
+                quoteSources: quoteSources,
                 refreshStickerPacks: sp.GetRequiredService<IRefreshStickerPacks>(),
                 schedule: schedule,
                 timeProvider: timeProvider),
@@ -83,18 +83,50 @@ internal static class CompositionRoot
                 chatIds: configuration.TelegramBot.ChatIds,
                 chat: chat),
             packKeys: packs.Keys,
-            retryDelay: schedule.Period,
+            period: configuration.Schedule.Period,
             timeProvider: timeProvider,
-            logger: sp.GetRequiredService<ILogger<StickerPacksWorker>>()));
+            logger: logger.ForContext<StickerPacksWorker>()));
 
         services.AddHostedService(sp => new TelegramUpdatesWorker(
             client: botClient,
             answerMessage: AnswerMessageFactory.Create(
                 packs: packs,
                 chat: chat),
-            logger: sp.GetRequiredService<ILogger<TelegramUpdatesWorker>>()));
+            logger: logger.ForContext<TelegramUpdatesWorker>()));
 
         return services;
+    }
+
+    // Ключи -- значения QuoteSource в настройках наборов и компаний
+    private static Dictionary<string, IQuoteSource> CreateQuoteSources(
+        Configuration configuration,
+        TimeZoneInfo timeZone,
+        ILogger logger)
+    {
+        // Акции и курсы валют Мосбиржи ходят через один клиент
+        var moexClient = MoexHttpClientFactory.Create(
+            configuration: configuration.Moex.HttpClient,
+            logger: logger.ForContext<MoexShareQuoteSource>());
+
+        return new Dictionary<string, IQuoteSource>
+        {
+            ["Moex"] = MoexShareQuoteSourceFactory.Create(
+                client: moexClient,
+                timeZone: timeZone),
+            ["MoexCurrency"] = MoexCurrencyQuoteSourceFactory.Create(
+                client: moexClient,
+                timeZone: timeZone),
+            ["Binance"] = BinanceQuoteSourceFactory.Create(
+                httpClient: configuration.Binance.HttpClient,
+                timeZone: timeZone,
+                logger: logger.ForContext<BinanceQuoteSource>()),
+            ["Alpaca"] = AlpacaQuoteSourceFactory.Create(
+                keyId: configuration.Alpaca.KeyId,
+                secretKey: configuration.Alpaca.SecretKey,
+                httpClient: configuration.Alpaca.HttpClient,
+                timeZone: timeZone,
+                logger: logger.ForContext<AlpacaQuoteSource>()),
+        };
     }
 
     private static MarketSchedule CreateMarketSchedule(
@@ -102,8 +134,7 @@ internal static class CompositionRoot
     {
         return new MarketSchedule(
             Open: configuration.Open,
-            Close: configuration.Close,
-            Period: configuration.Period);
+            Close: configuration.Close);
     }
 
     private static StickerPack CreateStickerPack(
@@ -120,6 +151,7 @@ internal static class CompositionRoot
                 Name: pair.Value.Name,
                 Emoji: pair.Value.Emoji,
                 CurrencySymbol: pair.Value.CurrencySymbol,
-                Rating: pair.Value.Rating))]);
+                Rating: pair.Value.Rating,
+                QuoteSourceKey: string.IsNullOrEmpty(pair.Value.QuoteSource) ? configuration.QuoteSource : pair.Value.QuoteSource))]);
     }
 }

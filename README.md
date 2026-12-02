@@ -1,7 +1,8 @@
 # ProcentosStickersBot
 
 Telegram-бот с динамическими стикерпаками: стикер показывает текущую цену бумаги,
-изменение за год и график. Паки — МосБиржа (MOEX), S&P 500 и криптовалюты (Yahoo Finance).
+изменение за год и график. Паки — МосБиржа (MOEX), криптовалюты (Binance) и S&P 500 (Alpaca,
+пак выключен, пока нет ключей). Курсы валют к рублю — индикативные курсы Мосбиржи.
 В часы торгов бот раз в `Schedule:Period` проверяет, идут ли торги,
 перерисовывает стикеры и заменяет их в наборах.
 
@@ -13,7 +14,7 @@ Telegram-бот с динамическими стикерпаками: стик
 |---|---|
 | `ProcentosStickersBot.Domain` | Модели, расписание биржи и интерфейсы юз-кейсов |
 | `ProcentosStickersBot.UseCases` | Юз-кейсы и порты (котировки, рендер стикера, наборы стикеров, чат) |
-| `ProcentosStickersBot.UseCases.Infrastructure` | Адаптеры: котировки по JSONPath, ScottPlot, Selenium + SkiaSharp, Telegram; фабрики |
+| `ProcentosStickersBot.UseCases.Infrastructure` | Адаптеры: котировки Мосбиржи, Binance и Alpaca, ScottPlot, Selenium + SkiaSharp, Telegram; фабрики |
 | `ProcentosStickersBot.Worker` | Хост: `Configuration.cs`, `CompositionRoot.cs`, фоновые сервисы, шаблон и картинки стикеров |
 
 Граф зависимостей собирается явно в `CompositionRoot.cs` через статические фабрики с
@@ -38,8 +39,8 @@ Sorry.Analyzers и др.) ломают сборку, поэтому зелёна
 в `Browser:DriverDirectory`. Шрифты Montserrat из `StickerPack/Fonts` должны быть
 установлены в системе.
 
-Секреты — в user secrets (`dotnet user-secrets` в `src/Apps/ProcentosStickersBot.Worker`)
-или в переменных окружения:
+Секреты — в `src/Apps/ProcentosStickersBot.Worker/appsettings.Development.json` (он в `.gitignore`
+и `.dockerignore`, подхватывается при запуске в Development), в user secrets или в переменных окружения:
 
 | Ключ | Что это |
 |---|---|

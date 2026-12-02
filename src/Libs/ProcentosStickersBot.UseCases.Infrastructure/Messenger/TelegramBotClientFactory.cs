@@ -17,8 +17,15 @@ public static class TelegramBotClientFactory
             }
             : null;
 
+        // Ответ 429 "retry after N" клиент повторяет сам, дождавшись N секунд, если N не больше RetryThreshold
+        var options = new TelegramBotClientOptions(botToken)
+        {
+            RetryThreshold = 60,
+            RetryCount = 3,
+        };
+
         return new TelegramBotClient(
-            token: botToken,
+            options: options,
             httpClient: HttpClientFactory.CreateWithoutRetries(webProxy));
     }
 }

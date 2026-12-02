@@ -407,3 +407,6 @@ protobufdelivery.config.json
 # macOS
 .DS_Store
 docker-compose-run.yml
+
+# Локальные секреты для отладки
+**/appsettings.Development.json

@@ -2,7 +2,6 @@ namespace ProcentosStickersBot.Domain.UseCases;
 
 public interface IRefreshTradingStickerPacks
 {
-    // Возвращает время следующего запуска
-    Task<DateTimeOffset> ExecuteAsync(
+    Task ExecuteAsync(
         CancellationToken cancellationToken);
 }

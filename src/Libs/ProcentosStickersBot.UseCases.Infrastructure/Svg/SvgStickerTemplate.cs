@@ -2,22 +2,32 @@ namespace ProcentosStickersBot.UseCases.Infrastructure.Svg;
 
 using System.Globalization;
 using System.Text;
+using ProcentosStickersBot.UseCases.Infrastructure.Charts;
 
 public sealed class SvgStickerTemplate
 {
     private const string RedPercentColor = "#c8331b";
     private const string GreenPercentColor = "#377d2a";
 
-    // Подобраны под template.svg: ширина и сдвиг графика по длине самой длинной подписи цены
-    private static readonly Dictionary<int, (string Width, string TranslateByX)> ChartLayouts = new()
+    // Координаты из template.svg: последняя точка графика -- на отметке конца периода,
+    // максимум и минимум -- на верхней и нижней линиях сетки, над которыми стоят подписи цен
+    private const double ChartRight = 458.3;
+    private const double ChartTop = 247.5;
+    private const double ChartBottom = 397.5;
+    private const double PriceLabelLeft = 31;
+    private const double PriceLabelGap = 8;
+
+    // Ширина самой широкой подписи цены такой длины (Montserrat 16px): график начинается сразу за ней
+    private static readonly Dictionary<int, double> PriceLabelWidths = new()
     {
-        [3] = ("430", "1199"),
-        [4] = ("420", "1209"),
-        [5] = ("410", "1219"),
-        [6] = ("400", "1229"),
-        [7] = ("390", "1239"),
-        [8] = ("380", "1249"),
-        [9] = ("370", "1259"),
+        [3] = 24.6,
+        [4] = 35.2,
+        [5] = 45.8,
+        [6] = 56.4,
+        [7] = 66.9,
+        [8] = 77.5,
+        [9] = 88.1,
+        [10] = 98.7,
     };
 
     // Подобраны под template.svg: ширина плашки процента по длине его подписи
@@ -63,7 +73,11 @@ public sealed class SvgStickerTemplate
         var middleLabel = TrimZeros(Format((minPrice + maxPrice) / 2.0, "F"));
         var maxLabel = TrimZeros(Format(maxPrice, "F"));
 
-        var chartLayout = ChartLayouts[new[] { minLabel, middleLabel, maxLabel }.Max(label => label.Length)];
+        var chartLeft = PriceLabelLeft + PriceLabelWidths[new[] { minLabel, middleLabel, maxLabel }.Max(label => label.Length)] + PriceLabelGap;
+
+        // Картинка графика шире области данных на поля: прямоугольник расширяется на них же
+        var xPadding = (ChartRight - chartLeft) * ScottPlotDrawChart.HorizontalPadding;
+        var yPadding = (ChartBottom - ChartTop) * ScottPlotDrawChart.VerticalPadding;
         var percentLayout = PercentLayouts[percentLabel.Length];
 
         return new StringBuilder(this.template)
@@ -86,8 +100,10 @@ public sealed class SvgStickerTemplate
             .Replace("[MinPrice]", minLabel)
             .Replace("[MiddleDateLabel]", card.History[card.History.Count / 2].Moment.ToString("dd MMM", this.culture))
             .Replace("[EndDateLabel]", latest.Moment.ToString("dd MMM", this.culture))
-            .Replace("[Width]", chartLayout.Width)
-            .Replace("[TranslateByX]", chartLayout.TranslateByX)
+            .Replace("[ChartX]", FormatCoordinate(chartLeft - xPadding))
+            .Replace("[ChartY]", FormatCoordinate(ChartTop - yPadding))
+            .Replace("[ChartWidth]", FormatCoordinate(ChartRight - chartLeft + (2 * xPadding)))
+            .Replace("[ChartHeight]", FormatCoordinate(ChartBottom - ChartTop + (2 * yPadding)))
             .ToString();
     }
 
@@ -96,6 +112,12 @@ public sealed class SvgStickerTemplate
         string format)
     {
         return value.ToString(format, CultureInfo.InvariantCulture);
+    }
+
+    private static string FormatCoordinate(
+        double value)
+    {
+        return value.ToString("0.#", CultureInfo.InvariantCulture);
     }
 
     // 2.300 -> 2,3; 2.000 -> 2,0; -1.50 -> - 1,5

@@ -2,11 +2,14 @@
   <ItemGroup>
     <!-- Hosting -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.12" />
+    <!-- Logging -->
+    <PackageVersion Include="Serilog" Version="4.3.1" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.0" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
+    <PackageVersion Include="Serilog.Formatting.Compact" Version="3.0.0" />
     <!-- Resilience -->
     <PackageVersion Include="Polly.Core" Version="8.8.0" />
-    <!-- Quotes -->
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <!-- Telegram -->
     <PackageVersion Include="Telegram.Bot" Version="22.10.3.2" />
     <!-- Rendering -->

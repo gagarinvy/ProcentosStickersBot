@@ -1,9 +1,9 @@
 namespace ProcentosStickersBot.UseCases.Infrastructure;
 
-using Microsoft.Extensions.Logging;
 using ProcentosStickersBot.Domain;
 using ProcentosStickersBot.Domain.UseCases;
 using ProcentosStickersBot.UseCases.Ports;
+using Serilog;
 
 public static class RefreshStickerPacksFactory
 {
@@ -13,7 +13,7 @@ public static class RefreshStickerPacksFactory
         IRenderSticker renderSticker,
         IStickerSets stickerSets,
         TimeProvider timeProvider,
-        ILogger<RefreshStickerPacks> logger)
+        ILogger logger)
     {
         return new RefreshStickerPacks(
             packs: packs,

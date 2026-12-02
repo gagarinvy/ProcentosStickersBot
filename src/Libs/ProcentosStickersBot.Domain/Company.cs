@@ -5,4 +5,5 @@ public sealed record Company(
     string Name,
     string Emoji,
     string CurrencySymbol,
-    double Rating);
+    double Rating,
+    string QuoteSourceKey);
