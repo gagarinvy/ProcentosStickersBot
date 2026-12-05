@@ -14,21 +14,36 @@ public sealed class FontFilesTypefaceProvider : ITypefaceProvider
         this.typefaces = typefaces;
     }
 
-    // Шаблон называет шрифт именем файла (Montserrat-SemiBold) или семейством с весом (Montserrat, 600)
+    // Svg.Skia передаёт font-family целиком, списком через запятую: "Montserrat-Regular, Montserrat".
+    // Берётся первое знакомое имя: имя файла (Montserrat-SemiBold) или семейство с ближайшим весом (Montserrat, 600)
     public SKTypeface? FromFamilyName(
         string fontFamily,
         SKFontStyleWeight fontWeight,
         SKFontStyleWidth fontWidth,
         SKFontStyleSlant fontStyle)
     {
-        if (this.typefaces.TryGetValue(fontFamily, out var byFileName))
+        var names = fontFamily
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(name => name.Trim('\'', '"'));
+
+        foreach (var name in names)
         {
-            return byFileName;
+            if (this.typefaces.TryGetValue(name, out var byFileName))
+            {
+                return byFileName;
+            }
+
+            var byFamily = this.typefaces.Values
+                .Where(typeface => typeface.FamilyName == name)
+                .OrderBy(typeface => Math.Abs(typeface.FontWeight - (int)fontWeight))
+                .FirstOrDefault();
+
+            if (byFamily is not null)
+            {
+                return byFamily;
+            }
         }
 
-        return this.typefaces.Values
-            .Where(typeface => typeface.FamilyName == fontFamily)
-            .OrderBy(typeface => Math.Abs(typeface.FontWeight - (int)fontWeight))
-            .FirstOrDefault();
+        return null;
     }
 }

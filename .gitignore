@@ -410,3 +410,6 @@ docker-compose-run.yml
 
 # Локальные секреты для отладки
 **/appsettings.Development.json
+
+# Секреты для docker compose
+.env

@@ -7,6 +7,6 @@ services:
       dockerfile: src/Apps/ProcentosStickersBot.Worker/Dockerfile
     restart: unless-stopped
     # Секреты: TelegramBot__Token, TelegramBot__OwnerUserId, TelegramBot__ChatIds__0,
-    # StickerPacks__<пак>__MainStickerId, при необходимости TelegramProxy__*
+    # StickerPacks__<пак>__MainStickerId, Alpaca__KeyId, Alpaca__SecretKey, при необходимости TelegramProxy__*
     env_file:
       - .env

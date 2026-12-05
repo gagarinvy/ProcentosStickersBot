@@ -34,7 +34,8 @@ public sealed class AlpacaQuoteSource : IQuoteSource
             Price: response.Trade.P);
     }
 
-    // История по всем биржам (SIP) бесплатна, если конец периода старше 15 минут: он приходится на начало дня после till.
+    // История по всем биржам (SIP) бесплатна без последних 15 минут: без end Alpaca сама обрезает по ним период, а дату в end включила бы целиком
+    // Дни после till отсекаются здесь
     // Цены пересчитаны на сплиты, чтобы график и изменение за год сравнивали одинаковые акции
     public async Task<IReadOnlyList<PricePoint>> GetHistoryAsync(
         string ticker,
@@ -50,7 +51,7 @@ public sealed class AlpacaQuoteSource : IQuoteSource
         {
             var response = await this.client.GetFromJsonOrThrowAsync<BarsResponse>(
                 path: $"stocks/bars?symbols={symbol}&timeframe=1Day&feed=sip&adjustment=split&limit=10000"
-                    + $"&start={from:yyyy-MM-dd}&end={till.AddDays(1):yyyy-MM-dd}&page_token={pageToken}",
+                    + $"&start={from:yyyy-MM-dd}&page_token={pageToken}",
                 cancellationToken: cancellationToken);
 
             if (response.Bars.TryGetValue(symbol, out var bars))
@@ -64,7 +65,7 @@ public sealed class AlpacaQuoteSource : IQuoteSource
         }
         while (pageToken.Length > 0);
 
-        return history;
+        return [.. history.Where(point => point.Moment.ToDateOnly() <= till)];
     }
 
     // Класс акции Alpaca пишет через точку: BRK-B -> BRK.B
