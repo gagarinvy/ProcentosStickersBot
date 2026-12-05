@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ProcentosStickersBot.UseCases\ProcentosStickersBot.UseCases.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Moex\russian_trusted_root_ca.pem" LogicalName="russian_trusted_root_ca.pem" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Polly.Core" />
+        <PackageReference Include="ScottPlot" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="Svg.Skia" />
+        <PackageReference Include="Telegram.Bot" />
+    </ItemGroup>
+
+</Project>

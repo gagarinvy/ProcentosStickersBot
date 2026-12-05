@@ -1,0 +1,23 @@
+<Solution>
+    <Folder Name="/.etc/">
+        <File Path="../.dockerignore" />
+        <File Path="../.editorconfig" />
+        <File Path="../.github/workflows/build.yml" />
+        <File Path="../.github/workflows/docker.yml" />
+        <File Path="../docker-compose.yml" />
+        <File Path="../nuget.config" />
+        <File Path="../README.md" />
+        <File Path="BannedSymbols.txt" />
+        <File Path="Directory.Build.props" />
+        <File Path="Directory.Packages.props" />
+        <File Path="global.json" />
+    </Folder>
+    <Folder Name="/Libs/">
+        <Project Path="Libs/ProcentosStickersBot.Domain/ProcentosStickersBot.Domain.csproj" />
+        <Project Path="Libs/ProcentosStickersBot.UseCases/ProcentosStickersBot.UseCases.csproj" />
+        <Project Path="Libs/ProcentosStickersBot.UseCases.Infrastructure/ProcentosStickersBot.UseCases.Infrastructure.csproj" />
+    </Folder>
+    <Folder Name="/Apps/">
+        <Project Path="Apps/ProcentosStickersBot.Worker/ProcentosStickersBot.Worker.csproj" />
+    </Folder>
+</Solution>

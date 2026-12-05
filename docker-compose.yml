@@ -1,10 +1,12 @@
-version: '3.4'
-
 services:
-  procentosstickerbot:
-    image: procentosstickerbot
+  procentosstickersbot:
+    # Образ публикует GitHub Actions из master; локально docker compose up --build соберёт его из исходников
+    image: ghcr.io/gagarinvy/procentosstickersbot:latest
     build:
-      context: ./ProcentosStickersBot
-      dockerfile: Dockerfile
-    volumes:
-      - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
+      context: .
+      dockerfile: src/Apps/ProcentosStickersBot.Worker/Dockerfile
+    restart: unless-stopped
+    # Секреты: TelegramBot__Token, TelegramBot__OwnerUserId, TelegramBot__ChatIds__0,
+    # StickerPacks__<пак>__MainStickerId, Alpaca__KeyId, Alpaca__SecretKey, при необходимости TelegramProxy__*
+    env_file:
+      - .env

@@ -1,0 +1,6 @@
+T:System.DateTime; Использовать System.DateTimeOffset
+P:System.DateTimeOffset.Now; Использовать TimeProvider.GetUtcNow()
+P:System.DateTimeOffset.UtcNow; Использовать TimeProvider.GetUtcNow()
+M:System.Net.Http.HttpClient.#ctor; Создавать HttpClient только через ProcentosStickersBot.UseCases.Infrastructure.Http.HttpClientFactory
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler); Создавать HttpClient только через ProcentosStickersBot.UseCases.Infrastructure.Http.HttpClientFactory
+M:System.Net.Http.HttpClient.#ctor(System.Net.Http.HttpMessageHandler,System.Boolean); Создавать HttpClient только через ProcentosStickersBot.UseCases.Infrastructure.Http.HttpClientFactory
